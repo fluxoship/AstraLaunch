@@ -1,0 +1,74 @@
+import { Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { getGame } from '../games'
+import { useApp } from '../context/AppContext'
+import { usePlaytime } from '../hooks/usePlaytime'
+import { fmtDuration } from '../lib/format'
+import ErrorBoundary from './ErrorBoundary'
+
+export default function GameShell({ id }) {
+  const game = getGame(id)
+  const { progress, addPlaytime, saveGame, getSave, getBest, submitScore, cloud, openAuth } = useApp()
+  const [session, setSession] = useState(0)
+  const stage = useRef(null)
+
+  const onTick = useCallback((dt) => setSession((s) => s + dt), [])
+  usePlaytime(game?.id, addPlaytime, onTick)
+
+  // Must stay referentially stable: games build engines/effects from it.
+  const api = useMemo(
+    () => ({
+      loadSave: () => getSave(id),
+      saveGame: (data) => saveGame(id, data),
+      submitScore: (score) => submitScore(id, score),
+      getBest: () => getBest(id),
+    }),
+    [id, getSave, saveGame, submitScore, getBest],
+  )
+
+  if (!game) {
+    return (
+      <div className="panel empty">
+        <h2>That game does not exist</h2>
+        <p>The link may be old. Pick something from the hub.</p>
+        <a className="btn primary" href="#/">Back to the hub</a>
+      </div>
+    )
+  }
+
+  const Game = game.Component
+  const fullscreen = () => stage.current?.requestFullscreen?.().catch(() => {})
+
+  return (
+    <section className="shell" style={{ '--accent': game.color }}>
+      <div className="shell-bar">
+        <a className="btn ghost small" href="#/">Hub</a>
+        <h1>{game.title}</h1>
+        <div className="shell-stats">
+          <span>This session <b>{fmtDuration(session)}</b></span>
+          <span>All time <b>{fmtDuration(progress.playtime[id] || 0)}</b></span>
+          {game.scored && <span>Best <b>{progress.best[id] || 0}</b></span>}
+        </div>
+        <button className="btn small" onClick={fullscreen}>Fullscreen</button>
+      </div>
+
+      <div className="stage" ref={stage}>
+        <ErrorBoundary>
+          <Suspense fallback={<div className="loading" role="status">Loading {game.title}...</div>}>
+            <Game api={api} />
+          </Suspense>
+        </ErrorBoundary>
+      </div>
+
+      <p className="hint">
+        {cloud
+          ? 'Progress syncs to your account automatically.'
+          : (
+            <>
+              Progress is saved on this device.{' '}
+              <button className="link" onClick={() => openAuth('signup')}>Create an account</button> to keep it everywhere and join the leaderboards.
+            </>
+          )}
+      </p>
+    </section>
+  )
+}
