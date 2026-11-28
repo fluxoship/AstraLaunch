@@ -62,6 +62,8 @@ function UsernameField({ value, onChange, state, autoFocus, checkHint = true }) 
   )
 }
 
+const AUTH_TILES = 240
+
 function Modal({ title, onClose, children }) {
   useEffect(() => {
     if (!onClose) return undefined
@@ -71,6 +73,9 @@ function Modal({ title, onClose, children }) {
   }, [onClose])
   return (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+      <div className="auth-grid" aria-hidden="true" onMouseDown={onClose}>
+        {Array.from({ length: AUTH_TILES }, (_, i) => <i key={i} />)}
+      </div>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
