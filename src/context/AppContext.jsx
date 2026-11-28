@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
-  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as fbSignOut,
@@ -11,7 +10,7 @@ import {
 import { auth, firebaseReady, googleProvider } from '../firebase'
 import * as svc from '../services/db'
 import { emptyProgress, normalizeProgress, read, write } from '../lib/storage'
-import { validateUsername } from '../lib/format'
+import { usernameToEmail, validateUsername } from '../lib/format'
 import { authMessage, cloudMessage } from '../lib/errors'
 
 const Ctx = createContext(null)
@@ -245,7 +244,9 @@ export function AppProvider({ children }) {
 
   /* ----- account actions (each throws an Error with a user-friendly message) ----- */
 
-  const signUp = useCallback(async (username, email, password) => {
+  // Username + password only. The username maps to a synthetic email, so there is no
+  // email verification and no inbox involved. usernames/{lowercase} keeps names unique.
+  const signUp = useCallback(async (username, password) => {
     const bad = validateUsername(username)
     if (bad) throw new Error(bad)
     try {
@@ -255,7 +256,7 @@ export function AppProvider({ children }) {
     }
     signupName.current = username
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password)
+      const cred = await createUserWithEmailAndPassword(auth, usernameToEmail(username), password)
       updateProfile(cred.user, { displayName: username }).catch(() => {})
     } catch (e) {
       signupName.current = null
@@ -263,9 +264,10 @@ export function AppProvider({ children }) {
     }
   }, [])
 
-  const signIn = useCallback(async (email, password) => {
+  const signIn = useCallback(async (username, password) => {
+    if (validateUsername(username)) throw new Error('Username or password is incorrect.')
     try {
-      await signInWithEmailAndPassword(auth, email.trim(), password)
+      await signInWithEmailAndPassword(auth, usernameToEmail(username), password)
     } catch (e) {
       throw new Error(authMessage(e))
     }
@@ -277,14 +279,6 @@ export function AppProvider({ children }) {
       await signInWithPopup(auth, googleProvider)
     } catch (e) {
       signupName.current = null
-      throw new Error(authMessage(e))
-    }
-  }, [])
-
-  const resetPassword = useCallback(async (email) => {
-    try {
-      await sendPasswordResetEmail(auth, email.trim())
-    } catch (e) {
       throw new Error(authMessage(e))
     }
   }, [])
@@ -344,7 +338,6 @@ export function AppProvider({ children }) {
       signUp,
       signIn,
       googleSignIn,
-      resetPassword,
       signOut,
       chooseUsername,
       guestName,
@@ -353,7 +346,7 @@ export function AppProvider({ children }) {
     [
       user, authReady, profile, guestName, needsUsername, syncing, syncError, retrySync, progress, totals,
       addPlaytime, saveGame, getSave, getBest, submitScore, authModal, signUp, signIn, googleSignIn,
-      resetPassword, signOut, chooseUsername, setGuestName,
+      signOut, chooseUsername, setGuestName,
     ],
   )
 
