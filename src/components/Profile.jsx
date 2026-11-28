@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { GAMES } from '../games'
 import { useApp } from '../context/AppContext'
 import { firebaseReady } from '../firebase'
-import { fmtDuration } from '../lib/format'
+import { fmtDuration, isSyntheticEmail } from '../lib/format'
 
 export default function Profile() {
   const {
@@ -24,7 +24,7 @@ export default function Profile() {
 
         {signedIn ? (
           <div className="row">
-            {user.email && <span className="hint">Signed in as {user.email}</span>}
+            {user.email && !isSyntheticEmail(user.email) && <span className="hint">Signed in as {user.email}</span>}
             <button className="btn" onClick={signOut}>Sign out</button>
           </div>
         ) : (
