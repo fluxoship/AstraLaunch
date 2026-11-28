@@ -67,13 +67,13 @@ export default function TacticalShooter({ api }) {
     const canvas = renderer.domElement
 
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x05070d)
-    scene.fog = new THREE.Fog(0x05070d, 14, 52)
+    scene.background = new THREE.Color(0x0a0c0f)
+    scene.fog = new THREE.Fog(0x0a0c0f, 14, 52)
     const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 100)
     camera.rotation.order = 'YXZ'
     scene.add(camera)
 
-    scene.add(new THREE.HemisphereLight(0x88ccff, 0x101828, 1.1))
+    scene.add(new THREE.HemisphereLight(0xb0d8b0, 0x101828, 1.1))
     const sun = new THREE.DirectionalLight(0xffffff, 0.7)
     sun.position.set(8, 20, 6)
     scene.add(sun)
@@ -86,12 +86,12 @@ export default function TacticalShooter({ api }) {
     )
     floor.rotation.x = -Math.PI / 2
     scene.add(floor)
-    const grid = new THREE.GridHelper(ARENA * 2, ARENA * 2, 0x00f0ff, 0x0a3a44)
+    const grid = new THREE.GridHelper(ARENA * 2, ARENA * 2, 0x39ff14, 0x103a12)
     grid.position.y = 0.01
     scene.add(grid)
 
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x0c1424, emissive: 0x00303a, roughness: 0.8 })
-    const edgeMat = new THREE.LineBasicMaterial({ color: 0x00f0ff })
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x0c1424, emissive: 0x0b2a0d, roughness: 0.8 })
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0x39ff14 })
     const addBox = (cx, cz, w, h, d, mat) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
       m.position.set(cx, h / 2, cz)
@@ -114,20 +114,20 @@ export default function TacticalShooter({ api }) {
     )
     const gunStrip = new THREE.Mesh(
       new THREE.BoxGeometry(0.095, 0.02, 0.3),
-      new THREE.MeshBasicMaterial({ color: 0x00f0ff }),
+      new THREE.MeshBasicMaterial({ color: 0x39ff14 }),
     )
     gunStrip.position.set(0, 0.06, -0.05)
     gun.add(gunBody, gunStrip)
     gun.position.set(0.22, -0.22, -0.5)
     camera.add(gun)
-    const flash = new THREE.PointLight(0x00f0ff, 0, 7)
+    const flash = new THREE.PointLight(0x39ff14, 0, 7)
     flash.position.set(0.22, -0.12, -1)
     camera.add(flash)
 
     // Shared enemy assets
-    const matBody = new THREE.MeshStandardMaterial({ color: 0x6d1024, emissive: 0x2a0610 })
-    const matHead = new THREE.MeshStandardMaterial({ color: 0xff2d55, emissive: 0x7a1228 })
-    const matVisor = new THREE.MeshBasicMaterial({ color: 0x25f08a })
+    const matBody = new THREE.MeshStandardMaterial({ color: 0x6d1024, emissive: 0x2a0a0a })
+    const matHead = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d })
+    const matVisor = new THREE.MeshBasicMaterial({ color: 0x39ff14 })
     const geoBody = new THREE.BoxGeometry(0.8, 1.1, 0.5)
     const geoLegs = new THREE.BoxGeometry(0.6, 0.45, 0.4)
     const geoHead = new THREE.BoxGeometry(0.42, 0.42, 0.42)

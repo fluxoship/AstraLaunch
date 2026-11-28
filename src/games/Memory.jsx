@@ -1,6 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 
-const SYMBOLS = ['◆', '●', '▲', '■', '★', '✚', '☾', '♥']
+const SYMBOLS = ['diamond', 'circle', 'triangle', 'square', 'star', 'cross', 'hexagon', 'ring']
+
+function Shape({ name }) {
+  const common = { fill: 'currentColor' }
+  const body = {
+    diamond: <polygon points="12,2 22,12 12,22 2,12" {...common} />,
+    circle: <circle cx="12" cy="12" r="9" {...common} />,
+    triangle: <polygon points="12,3 22,21 2,21" {...common} />,
+    square: <rect x="3" y="3" width="18" height="18" {...common} />,
+    star: <polygon points="12,2 15,9 22,9.5 16.5,14 18.5,22 12,17.5 5.5,22 7.5,14 2,9.5 9,9" {...common} />,
+    cross: <polygon points="9,2 15,2 15,9 22,9 22,15 15,15 15,22 9,22 9,15 2,15 2,9 9,9" {...common} />,
+    hexagon: <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" {...common} />,
+    ring: <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="4" />,
+  }[name]
+  return <svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true">{body}</svg>
+}
 
 function deal() {
   const cards = [...SYMBOLS, ...SYMBOLS].map((s, i) => ({ id: i, s, open: false, done: false }))
@@ -96,7 +111,7 @@ export default function Memory({ api }) {
             onClick={() => flip(i)}
             aria-label={c.open || c.done ? `Card ${c.s}` : 'Hidden card'}
           >
-            <span>{c.open || c.done ? c.s : ''}</span>
+            <span>{(c.open || c.done) && <Shape name={c.s} />}</span>
           </button>
         ))}
       </div>

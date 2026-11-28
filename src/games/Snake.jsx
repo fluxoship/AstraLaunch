@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+function Chevron({ dir }) {
+  const rot = { up: 0, right: 90, down: 180, left: 270 }[dir]
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style={{ transform: `rotate(${rot}deg)` }}>
+      <path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" />
+    </svg>
+  )
+}
+
 const N = 20
 const CELL = 20
 const SIZE = N * CELL
@@ -30,9 +39,9 @@ export default function Snake({ api }) {
     const ctx = canvasRef.current?.getContext('2d')
     if (!ctx) return
     const g = game.current
-    ctx.fillStyle = '#060a12'
+    ctx.fillStyle = '#0a0c0f'
     ctx.fillRect(0, 0, SIZE, SIZE)
-    ctx.strokeStyle = 'rgba(0,240,255,0.07)'
+    ctx.strokeStyle = 'rgba(57,255,20,0.07)'
     ctx.lineWidth = 1
     for (let i = 1; i < N; i++) {
       ctx.beginPath()
@@ -43,12 +52,12 @@ export default function Snake({ api }) {
       ctx.stroke()
     }
     ctx.shadowBlur = 12
-    ctx.shadowColor = '#ff2d55'
-    ctx.fillStyle = '#ff2d55'
+    ctx.shadowColor = '#ef4444'
+    ctx.fillStyle = '#ef4444'
     ctx.fillRect(g.food.x * CELL + 4, g.food.y * CELL + 4, CELL - 8, CELL - 8)
-    ctx.shadowColor = '#25f08a'
+    ctx.shadowColor = '#22ff55'
     g.snake.forEach((p, i) => {
-      ctx.fillStyle = i === 0 ? '#b8ffd9' : '#25f08a'
+      ctx.fillStyle = i === 0 ? '#d6ffc9' : '#22ff55'
       ctx.fillRect(p.x * CELL + 2, p.y * CELL + 2, CELL - 4, CELL - 4)
     })
     ctx.shadowBlur = 0
@@ -173,10 +182,10 @@ export default function Snake({ api }) {
         )}
       </div>
       <div className="dpad" aria-label="Direction controls">
-        <button onClick={() => turn(0, -1)} aria-label="Up">▲</button>
-        <button onClick={() => turn(-1, 0)} aria-label="Left">◀</button>
-        <button onClick={() => turn(1, 0)} aria-label="Right">▶</button>
-        <button onClick={() => turn(0, 1)} aria-label="Down">▼</button>
+        <button onClick={() => turn(0, -1)} aria-label="Up"><Chevron dir="up" /></button>
+        <button onClick={() => turn(-1, 0)} aria-label="Left"><Chevron dir="left" /></button>
+        <button onClick={() => turn(1, 0)} aria-label="Right"><Chevron dir="right" /></button>
+        <button onClick={() => turn(0, 1)} aria-label="Down"><Chevron dir="down" /></button>
       </div>
     </div>
   )
