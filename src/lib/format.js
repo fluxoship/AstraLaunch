@@ -23,3 +23,8 @@ export function timeOf(ts) {
   const ms = ts?.toMillis ? ts.toMillis() : typeof ts === 'number' ? ts : Date.now()
   return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
+
+// Username + password sign-in is mapped to a synthetic email for Firebase Auth.
+export const EMAIL_DOMAIN = 'zyrlaunch.local'
+export const usernameToEmail = (username) => `${username.toLowerCase()}@${EMAIL_DOMAIN}`
+export const isSyntheticEmail = (email) => !!email && email.endsWith(`@${EMAIL_DOMAIN}`)
