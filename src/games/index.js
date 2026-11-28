@@ -70,6 +70,25 @@ export const GAMES = [
     Component: lazy(() => import('./roadescape.jsx')),
   },
   {
+    id: 'drift-hunters',
+    title: 'Drift Hunters',
+    kind: 'game',
+    scored: true,
+    category: 'Racing',
+    tags: ['3D', 'driving', 'arcade', 'drift'],
+    blurb: 'Master corner drifting, build massive drift combos, and rack up high scores.',
+    description:
+      'Slide through tight hairpin turns, maintain extreme drift angles, and chain combo multipliers on winding tracks. Featuring keyboard and touch controls with full score saving and submission.',
+    scoreLabel: 'points',
+    controls: [
+      ['A / D or Arrow keys', 'Steer left and right'],
+      ['W / Up', 'Accelerate / Gas'],
+      ['Space', 'Handbrake / Drift'],
+      ['Enter', 'Start / Restart'],
+    ],
+    Component: lazy(() => import('./drifthunters.jsx')),
+  },
+  {
     id: 'slope-rush',
     title: 'Slope Rush',
     kind: 'game',
