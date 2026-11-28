@@ -3,6 +3,7 @@ import { ConfigBanner, SyncBanner } from './components/Banners'
 import Header from './components/Header'
 import Hub from './components/Hub'
 import GameShell from './components/GameShell'
+import GameDetails from './components/GameDetails'
 import Leaderboards from './components/Leaderboards'
 import Friends from './components/Friends'
 import Profile from './components/Profile'
@@ -27,7 +28,8 @@ export default function App() {
   const [seg0 = 'hub', seg1 = ''] = useRoute()
 
   let page
-  if (seg0 === 'play') page = <GameShell key={seg1} id={seg1} />
+  if (seg0 === 'game') page = <GameDetails key={seg1} id={seg1} />
+  else if (seg0 === 'play') page = <GameShell key={seg1} id={seg1} />
   else if (seg0 === 'leaderboards') page = <Leaderboards />
   else if (seg0 === 'friends') page = <Friends />
   else if (seg0 === 'profile') page = <Profile />
