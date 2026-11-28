@@ -53,6 +53,22 @@ const ICONS = {
       <polygon points="37,18 21,39 30,39 26,57 44,32 34,32" fill={G1} stroke={EDGE} strokeWidth="1" strokeLinejoin="round" />
     </>
   ),
+  'road-escape': (
+    <>
+      <rect x="20" y="4" width="24" height="56" rx="6" fill={RED} stroke={EDGE} strokeWidth="2" />
+      <rect x="22" y="14" width="20" height="12" fill={INK} />
+      <rect x="22" y="38" width="20" height="10" fill={INK} />
+      <path d="M16 14h4v10h-4zM44 14h4v10h-4zM16 42h4v10h-4zM44 42h4v10h-4z" fill={G1} />
+      <circle cx="32" cy="32" r="5" fill={G1} />
+    </>
+  ),
+  'slope-rush': (
+    <>
+      <polygon points="32,4 56,56 8,56" fill="none" stroke={G1} strokeWidth="3" strokeLinejoin="round" />
+      <polygon points="32,20 44,48 20,48" fill={RED} stroke={EDGE} strokeWidth="1.5" />
+      <circle cx="32" cy="28" r="4" fill={G1} />
+    </>
+  ),
   default: (
     <>
       <rect x="6" y="20" width="52" height="28" rx="12" fill={INK} stroke={SILVER} strokeWidth="2.5" />
