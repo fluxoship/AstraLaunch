@@ -43,24 +43,6 @@ const ICONS = {
       <path d="M22 30v6l-3 3M22 36l3 3" fill="none" stroke={RED} strokeWidth="1.6" strokeLinecap="round" />
     </>
   ),
-  'memory-match': (
-    <>
-      <g transform="rotate(-16 32 34)">
-        <rect x="12" y="14" width="30" height="40" rx="3" fill={INK} stroke={GREY} strokeWidth="2" />
-      </g>
-      <g transform="rotate(-2 32 34)">
-        <rect x="17" y="10" width="30" height="40" rx="3" fill="#171b23" stroke={SILVER} strokeWidth="2" />
-        <path d="M24 20h16M24 26h16" stroke={GREY} strokeWidth="2" />
-      </g>
-      <g transform="rotate(14 32 34)">
-        <rect x="22" y="12" width="30" height="40" rx="3" fill={INK} stroke={G1} strokeWidth="2.5" />
-        <polygon points="37,21 46,32 37,43 28,32" fill="none" stroke={G1} strokeWidth="2" />
-        <polygon points="37,27 41,32 37,37 33,32" fill={G1} />
-      </g>
-      <path d="M8 50a11 11 0 0 0 14 8" fill="none" stroke={G2} strokeWidth="3" strokeLinecap="round" />
-      <path d="M22 52v7h-7" fill="none" stroke={G2} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </>
-  ),
   'reflex-test': (
     <>
       <rect x="27" y="3" width="10" height="5" fill={GREY} />
@@ -71,30 +53,12 @@ const ICONS = {
       <polygon points="37,18 21,39 30,39 26,57 44,32 34,32" fill={G1} stroke={EDGE} strokeWidth="1" strokeLinejoin="round" />
     </>
   ),
-  'focus-timer': (
+  default: (
     <>
-      <circle cx="32" cy="32" r="26" fill={INK} stroke={SILVER} strokeWidth="3" />
-      {Array.from({ length: 12 }, (_, i) => {
-        const a = (i * Math.PI) / 6
-        const r1 = i % 3 === 0 ? 18 : 21
-        return <line key={i} x1={32 + Math.sin(a) * r1} y1={32 - Math.cos(a) * r1} x2={32 + Math.sin(a) * 23} y2={32 - Math.cos(a) * 23} stroke={i % 3 === 0 ? SILVER : GREY} strokeWidth="2" />
-      })}
-      <path d="M32 11A21 21 0 0 1 53 32" fill="none" stroke={G1} strokeWidth="4" strokeLinecap="round" />
-      <line x1="32" y1="32" x2="32" y2="19" stroke={SILVER} strokeWidth="3" strokeLinecap="round" />
-      <line x1="32" y1="32" x2="42" y2="38" stroke={G1} strokeWidth="3" strokeLinecap="round" />
-      <circle cx="32" cy="32" r="3" fill={G1} />
-    </>
-  ),
-  calculator: (
-    <>
-      <rect x="12" y="5" width="40" height="54" rx="4" fill={INK} stroke={SILVER} strokeWidth="2.5" />
-      <rect x="17" y="10" width="30" height="12" rx="2" fill={EDGE} stroke={GREY} strokeWidth="1.5" />
-      <rect x="30" y="14" width="13" height="4" fill={G1} />
-      {[0, 1, 2].flatMap((r) =>
-        [0, 1, 2].map((c) => (
-          <rect key={`${r}${c}`} x={17 + c * 10.5} y={27 + r * 9.5} width="8" height="7" rx="1.5" fill={c === 2 ? G1 : '#2a303b'} />
-        )),
-      )}
+      <rect x="6" y="20" width="52" height="28" rx="12" fill={INK} stroke={SILVER} strokeWidth="2.5" />
+      <path d="M17 34h10M22 29v10" stroke={G1} strokeWidth="3" strokeLinecap="round" />
+      <circle cx="43" cy="30" r="3" fill={G1} />
+      <circle cx="49" cy="37" r="3" fill={GREY} />
     </>
   ),
 }
@@ -102,7 +66,7 @@ const ICONS = {
 export function GameIcon({ id, size = 64, title }) {
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} role="img" aria-label={title || id}>
-      {ICONS[id] || ICONS.calculator}
+      {ICONS[id] || ICONS.default}
     </svg>
   )
 }
