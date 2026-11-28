@@ -39,9 +39,10 @@ export default function GameShell({ id }) {
   const fullscreen = () => stage.current?.requestFullscreen?.().catch(() => {})
 
   return (
-    <section className="shell" style={{ '--accent': game.color }}>
+    <section className="shell">
       <div className="shell-bar">
         <a className="btn ghost small" href="#/">Hub</a>
+        <a className="btn ghost small" href={`#/game/${id}`}>Details</a>
         <h1>{game.title}</h1>
         <div className="shell-stats">
           <span>This session <b>{fmtDuration(session)}</b></span>

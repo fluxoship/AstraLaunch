@@ -18,7 +18,7 @@ export default function Header({ route }) {
       <a className="brand" href="#/" aria-label="ZyrLaunch home"><Logo /></a>
       <nav className="nav" aria-label="Main">
         {LINKS.map(([id, href, label]) => (
-          <a key={id} href={href} className={route === id || (id === 'hub' && route === 'play') ? 'active' : ''}>
+          <a key={id} href={href} className={route === id || (id === 'hub' && (route === 'play' || route === 'game')) ? 'active' : ''}>
             {label}
           </a>
         ))}
