@@ -34,14 +34,16 @@ function useAvailability(username, enabled) {
   return state
 }
 
-function UsernameField({ value, onChange, state, autoFocus }) {
-  const msg = {
-    invalid: ['bad', validateUsername(value)],
-    checking: ['', 'Checking...'],
-    free: ['ok', 'Available'],
-    taken: ['bad', 'That username is taken.'],
-    unknown: ['', 'Could not check right now. We will verify when you continue.'],
-  }[state]
+function UsernameField({ value, onChange, state, autoFocus, checkHint = true }) {
+  const msg = checkHint
+    ? {
+        invalid: ['bad', validateUsername(value)],
+        checking: ['', 'Checking...'],
+        free: ['ok', 'Available'],
+        taken: ['bad', 'That username is taken.'],
+        unknown: ['', 'Could not check right now. We will verify when you continue.'],
+      }[state]
+    : null
   return (
     <label className="field">
       Username
@@ -51,9 +53,11 @@ function UsernameField({ value, onChange, state, autoFocus }) {
         maxLength={16}
         autoComplete="username"
         autoFocus={autoFocus}
-        placeholder="Pick a display name"
+        placeholder="Your display name"
       />
-      <span className={`hint ${msg?.[0] || ''}`} aria-live="polite">{msg?.[1] || 'This is the name other players see.'}</span>
+      <span className={`hint ${msg?.[0] || ''}`} aria-live="polite">
+        {msg?.[1] || (checkHint ? 'This is the name other players see.' : '')}
+      </span>
     </label>
   )
 }
@@ -79,26 +83,22 @@ function Modal({ title, onClose, children }) {
 }
 
 function AuthInner({ initialMode }) {
-  const { closeAuth, signUp, signIn, googleSignIn, resetPassword, guestName, setGuestName } = useApp()
-  const [mode, setMode] = useState(initialMode) // signup | signin | reset
+  const { closeAuth, signUp, signIn, googleSignIn, guestName, setGuestName } = useApp()
+  const [mode, setMode] = useState(initialMode) // signup | signin
   const [username, setUsername] = useState('')
-  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const [guest, setGuest] = useState(guestName)
   const avail = useAvailability(username, firebaseReady && mode === 'signup')
-
   const usernameOk = avail === 'free' || avail === 'unknown'
 
-  const run = async (fn, done) => {
+  const run = async (fn) => {
     setError('')
-    setInfo('')
     setBusy(true)
     try {
       await fn()
-      done?.()
+      closeAuth()
     } catch (e) {
       setError(e.message)
     } finally {
@@ -124,68 +124,51 @@ function AuthInner({ initialMode }) {
 
   const submit = (e) => {
     e.preventDefault()
-    if (mode === 'signup') run(() => signUp(username, email, password), closeAuth)
-    else if (mode === 'signin') run(() => signIn(email, password), closeAuth)
-    else run(() => resetPassword(email), () => setInfo('Check your inbox for a reset link.'))
+    run(() => (mode === 'signup' ? signUp(username, password) : signIn(username, password)))
   }
 
-  const title = { signup: 'Create your account', signin: 'Sign in', reset: 'Reset password' }[mode]
-
   return (
-    <Modal title={title} onClose={closeAuth}>
+    <Modal title={mode === 'signup' ? 'Create your account' : 'Sign in'} onClose={closeAuth}>
       <form onSubmit={submit} className="stack">
-        {mode === 'signup' && <UsernameField value={username} onChange={setUsername} state={avail} autoFocus />}
+        <UsernameField value={username} onChange={setUsername} state={avail} autoFocus checkHint={mode === 'signup'} />
 
         <fieldset disabled={busy || (mode === 'signup' && !usernameOk)} className="stack">
           <label className="field">
-            Email
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+            Password
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              minLength={6}
+              required
+            />
+            {mode === 'signup' && <span className="hint">At least 6 characters. There is no email on file, so passwords cannot be reset. Keep it somewhere safe.</span>}
           </label>
-          {mode !== 'reset' && (
-            <label className="field">
-              Password
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                minLength={6}
-                required
-              />
-            </label>
-          )}
           <button className="btn primary" type="submit">
-            {busy ? 'Working...' : mode === 'signup' ? 'Create account' : mode === 'signin' ? 'Sign in' : 'Send reset link'}
+            {busy ? 'Working...' : mode === 'signup' ? 'Create account' : 'Sign in'}
           </button>
         </fieldset>
 
-        {mode !== 'reset' && (
-          <>
-            <div className="divider"><span>or</span></div>
-            <button
-              type="button"
-              className="btn"
-              disabled={busy || (mode === 'signup' && !usernameOk)}
-              onClick={() => run(() => googleSignIn(mode === 'signup' ? username : ''), closeAuth)}
-            >
-              Continue with Google
-            </button>
-          </>
-        )}
+        <div className="divider"><span>or</span></div>
+        <button
+          type="button"
+          className="btn"
+          disabled={busy || (mode === 'signup' && !!username && !usernameOk)}
+          onClick={() => run(() => googleSignIn(mode === 'signup' ? username : ''))}
+        >
+          Continue with Google
+        </button>
 
         {error && <p className="hint bad" role="alert">{error}</p>}
-        {info && <p className="hint ok" role="status">{info}</p>}
       </form>
 
       <div className="modal-foot">
-        {mode === 'signup' && <button className="link" onClick={() => setMode('signin')}>Already have an account? Sign in</button>}
-        {mode === 'signin' && (
-          <>
-            <button className="link" onClick={() => setMode('signup')}>New here? Create an account</button>
-            <button className="link" onClick={() => setMode('reset')}>Forgot password?</button>
-          </>
+        {mode === 'signup' ? (
+          <button className="link" onClick={() => { setMode('signin'); setError('') }}>Already have an account? Sign in</button>
+        ) : (
+          <button className="link" onClick={() => { setMode('signup'); setError('') }}>New here? Create an account</button>
         )}
-        {mode === 'reset' && <button className="link" onClick={() => setMode('signin')}>Back to sign in</button>}
       </div>
       <p className="hint">Your guest progress on this device is added to your account when you sign in.</p>
     </Modal>
