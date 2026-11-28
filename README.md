@@ -1,10 +1,10 @@
 # ZyrLaunch
 
-Browser games and utilities in one portal. React + Vite, Firebase (Auth + Firestore), deployed on Cloudflare Pages.
+Browser games in one portal. React + Vite, Firebase (Auth + Firestore), deployed on Cloudflare Pages.
 
 - Guests play immediately. Progress, playtime and saves live in `localStorage`.
 - Sign up and sign in with just a **username and password** (Google is optional). No email field and no verification. Usernames are mapped to a synthetic address (`username@zyrlaunch.local`) for Firebase Auth, and `usernames/{lowercase}` keeps them unique. Guest progress is merged into Cloud Firestore on sign-in.
-- Games: Minecraft (voxel sandbox with a version chooser), Zyr Strike (3D shooter), Neon Snake, Memory Match, Reflex Test. Utilities: Focus Timer, Calculator.
+- Games: Minecraft (voxel sandbox with a version chooser), Zyr Strike (3D shooter), Neon Snake, Reflex Test.
 - Flow: Hub card, then a details page (`#/game/:id`) with artwork, controls, your stats and a neon green Launch button, then the game (`#/play/:id`).
 - Playtime, cloud saves, per-game and overall leaderboards, friend requests, global and private chat.
 
