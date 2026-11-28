@@ -52,6 +52,42 @@ export const GAMES = [
     Component: lazy(() => import('./TacticalShooter.jsx')),
   },
   {
+    id: 'road-escape',
+    title: 'Road Escape',
+    kind: 'game',
+    scored: true,
+    category: 'Racing',
+    tags: ['3D', 'driving', 'arcade', 'action'],
+    blurb: 'High-speed highway traffic evasion, police pursuit, and nitro boosts.',
+    description:
+      'Slam the gas, weave through frantic highway traffic, evade police cruisers, and collect nitro boosts as speeds escalate. Control your ride with keyboard or touch controls. Your high score and escape stats are saved.',
+    scoreLabel: 'points',
+    controls: [
+      ['A / D or Arrow keys', 'Steer left and right'],
+      ['W / Up / Shift', 'Nitro Boost'],
+      ['Space or Enter', 'Start / Restart'],
+    ],
+    Component: lazy(() => import('./roadescape.jsx')),
+  },
+  {
+    id: 'slope-rush',
+    title: 'Slope Rush',
+    kind: 'game',
+    scored: true,
+    category: 'Runner',
+    tags: ['3D', 'runner', 'arcade', 'fast'],
+    blurb: 'High-speed 3D perspective track runner. Dodge barriers and survive!',
+    description:
+      'Plummet down a neon perspective tunnel at breathtaking speed. Shift left and right to dodge rotating walls, gaps, and obstacles as the track twists and accelerates. Keyboard and touch controls included.',
+    scoreLabel: 'meters',
+    controls: [
+      ['A / D or Arrow keys', 'Move left and right'],
+      ['Space or Enter', 'Start / Restart'],
+      ['Touch buttons', 'Steer on touch screens'],
+    ],
+    Component: lazy(() => import('./sloperush.jsx')),
+  },
+  {
     id: 'neon-snake',
     title: 'Neon Snake',
     kind: 'game',
