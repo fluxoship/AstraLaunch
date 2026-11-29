@@ -16,7 +16,7 @@
   color-scheme: dark;
 }
 
-* { box-sizing: border-box; }
+- { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -189,37 +189,18 @@ div.chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0 1.25r
 
 /* Minecraft version chooser */
 .versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.6rem; }
-.versions.compact { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); width: 100%; max-width: 640px; }
 .ver { display: flex; flex-direction: column; gap: 0.2rem; text-align: left; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 0.65rem 0.8rem; cursor: pointer; font: inherit; }
 .ver:hover { border-color: var(--grey); }
 .ver.on { border-color: var(--neon); box-shadow: inset 3px 0 0 var(--neon); background: rgba(57, 255, 20, 0.06); }
 .ver-name { font: 700 0.98rem var(--display); }
 .ver-tag { font-size: 0.72rem; color: var(--green); }
 .ver-blurb { font-size: 0.8rem; color: var(--muted); }
-
-/* Minecraft */
-.mc { position: relative; width: 100%; max-width: 960px; }
-.mc-view { width: 100%; aspect-ratio: 16 / 9; max-height: 72vh; background: #000; border-radius: 4px; overflow: hidden; }
-.mc-view canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-.stage:fullscreen .mc-view { max-height: 100vh; }
-.mc-hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--display); }
-.mc-top { display: flex; justify-content: center; gap: 1.5rem; padding: 0.5rem; text-shadow: 0 0 5px #000; font-size: 0.9rem; }
-.mc-top b { color: var(--neon); }
-.mc-msg { position: absolute; top: 14%; width: 100%; text-align: center; color: #fff; text-shadow: 0 0 8px #000; }
-.crosshair.plus i { background: #fff; mix-blend-mode: difference; box-shadow: none; }
-.crosshair.plus i:nth-child(1) { width: 2px; height: 18px; left: -1px; top: -9px; }
-.crosshair.plus i:nth-child(2) { width: 18px; height: 2px; left: -9px; top: -1px; }
-.mc-break { position: absolute; left: 50%; top: calc(50% + 18px); width: 60px; height: 4px; margin-left: -30px; background: rgba(0, 0, 0, 0.5); }
-.mc-break span { display: block; height: 100%; width: 0; background: var(--neon); }
-.mc-hp { position: absolute; left: 1rem; bottom: 4.2rem; }
-.hotbar { position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); display: flex; gap: 3px; padding: 3px; background: rgba(10, 12, 15, 0.7); border: 1px solid var(--line); }
-.slot { position: relative; width: clamp(30px, 5.2vw, 46px); aspect-ratio: 1; background: rgba(255, 255, 255, 0.05); border: 2px solid #3a404c; display: grid; place-items: center; }
-.slot.sel { border-color: #fff; background: rgba(57, 255, 20, 0.18); }
-.slot img { width: 70%; height: 70%; image-rendering: pixelated; }
-.slot small { position: absolute; left: 2px; top: 0; font-size: 0.6rem; color: var(--silver); }
-.mc-menu { overflow-y: auto; }
-
-
+.mc-launch-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+.mc-launch-row .btn.launch { display: inline-block; }
+.lan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin: 0.9rem 0; }
+.lan-grid h3 { margin: 0 0 0.4rem; font: 700 1rem var(--display); color: var(--green); }
+.steps { margin: 0; padding-left: 1.2rem; color: var(--silver); display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem; }
+.notes { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.82rem; display: flex; flex-direction: column; gap: 0.3rem; }
 
 /* Game shell */
 .shell { --accent: var(--neon); }
