@@ -34,6 +34,7 @@ export default function Leaderboards() {
   const { cloud, user, openAuth } = useApp()
   const [tab, setTab] = useState('overall')
   const [state, setState] = useState({ loading: true, error: '', rows: [] })
+  const [nonce, setNonce] = useState(0)
 
   useEffect(() => {
     if (!cloud) return undefined
@@ -44,7 +45,7 @@ export default function Leaderboards() {
       .then((rows) => !off && setState({ loading: false, error: '', rows }))
       .catch((e) => !off && setState({ loading: false, error: cloudMessage(e), rows: [] }))
     return () => { off = true }
-  }, [tab, cloud])
+  }, [tab, cloud, nonce])
 
   if (!firebaseReady || !cloud) {
     return (
@@ -74,6 +75,7 @@ export default function Leaderboards() {
             {t.title}
           </button>
         ))}
+        <button className="btn small ghost tabs-refresh" onClick={() => setNonce((n) => n + 1)} disabled={state.loading}>Refresh</button>
       </div>
 
       <div className="panel">
@@ -102,7 +104,7 @@ export default function Leaderboards() {
                 const mine = (r.uid || r.id) === user?.uid
                 return (
                   <tr key={r.id} className={mine ? 'me' : ''}>
-                    <td>{i + 1}</td>
+                    <td className={`rank ${i < 3 ? `top r${i + 1}` : ''}`}>{i + 1}</td>
                     <td>{r.username || 'Player'}{mine ? ' (you)' : ''}</td>
                     <td>{tab === 'overall' ? r.totalScore || 0 : r.score}</td>
                     {tab === 'overall' && <td>{fmtDuration(r.totalPlaytime || 0)}</td>}

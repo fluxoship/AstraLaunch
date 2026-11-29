@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { GAMES } from '../games'
 import { useApp } from '../context/AppContext'
 import { fmtDuration } from '../lib/format'
+import { useSettings } from '../lib/settings'
 import { GameIcon } from './Icons'
 
 const KINDS = [
@@ -9,26 +10,31 @@ const KINDS = [
   ['game', 'Games'],
 ]
 
-function Cover({ game, playtime, best }) {
+function Cover({ game, playtime, best, showStats }) {
+  const launchHref = game.external ? `#/game/${game.id}` : `#/play/${game.id}`
   return (
-    <a className="cover" href={`#/game/${game.id}`} aria-label={`${game.title}, ${game.category}`}>
-      <span className="cover-art"><GameIcon id={game.id} size={120} title={game.title} /></span>
-      <span className="cover-meta">
-        <span className="cover-title">{game.title}</span>
-        <span className="cover-sub">{game.category}</span>
-        {(playtime > 0 || best > 0) && (
-          <span className="cover-stats">
-            {playtime > 0 && <span>{fmtDuration(playtime)} played</span>}
-            {best > 0 && <span>Best {best}</span>}
-          </span>
-        )}
-      </span>
-    </a>
+    <article className="cover">
+      <a className="cover-link" href={`#/game/${game.id}`} aria-label={`${game.title}, ${game.category}. Details`}>
+        <span className="cover-art"><GameIcon id={game.id} size={120} title="" /></span>
+        <span className="cover-meta">
+          <span className="cover-title">{game.title}</span>
+          <span className="cover-sub">{game.category}</span>
+          {showStats && (playtime > 0 || best > 0) && (
+            <span className="cover-stats">
+              {playtime > 0 && <span>{fmtDuration(playtime)} played</span>}
+              {best > 0 && <span>Best {best}</span>}
+            </span>
+          )}
+        </span>
+      </a>
+      <a className="cover-launch" href={launchHref} aria-label={`Launch ${game.title}`}>Launch Game</a>
+    </article>
   )
 }
 
 export default function Hub() {
   const { progress } = useApp()
+  const { showCardStats } = useSettings()
   const [q, setQ] = useState('')
   const [kind, setKind] = useState('all')
   const [sort, setSort] = useState('featured')
@@ -53,6 +59,10 @@ export default function Hub() {
 
   return (
     <section aria-label="Game library">
+      <div className="lib-head">
+        <h1 className="page-title">Games Library</h1>
+        <span className="pill">{GAMES.length} games</span>
+      </div>
       <div className="lib-bar">
         <input
           className="search"
@@ -89,7 +99,7 @@ export default function Hub() {
       ) : (
         <div className="library">
           {list.map((g) => (
-            <Cover key={g.id} game={g} playtime={progress.playtime[g.id] || 0} best={progress.best[g.id] || 0} />
+            <Cover key={g.id} game={g} playtime={progress.playtime[g.id] || 0} best={progress.best[g.id] || 0} showStats={showCardStats} />
           ))}
         </div>
       )}

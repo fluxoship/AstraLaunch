@@ -5,7 +5,7 @@ import { usePlaytime } from '../hooks/usePlaytime'
 import { fmtDuration } from '../lib/format'
 import ErrorBoundary from './ErrorBoundary'
 
-export default function GameShell({ id }) {
+export default function GameShell({ id, room = null }) {
   const game = getGame(id)
   const { progress, addPlaytime, saveGame, getSave, getBest, submitScore, cloud, openAuth } = useApp()
   const [session, setSession] = useState(0)
@@ -21,8 +21,10 @@ export default function GameShell({ id }) {
       saveGame: (data) => saveGame(id, data),
       submitScore: (score) => submitScore(id, score),
       getBest: () => getBest(id),
+      // Set when opened from a Friends & Chat invite: { code, mode: 'duel' | 'coop', role: 'host' | 'guest' }
+      room,
     }),
-    [id, getSave, saveGame, submitScore, getBest],
+    [id, getSave, saveGame, submitScore, getBest, room],
   )
 
   if (!game) {
@@ -44,6 +46,7 @@ export default function GameShell({ id }) {
         <a className="btn ghost small" href="#/">Hub</a>
         <a className="btn ghost small" href={`#/game/${id}`}>Details</a>
         <h1>{game.title}</h1>
+        {room && <span className="badge pvp">Room {room.code} ({room.mode === 'coop' ? 'Co-op' : 'Duel'})</span>}
         <div className="shell-stats">
           <span>This session <b>{fmtDuration(session)}</b></span>
           <span>All time <b>{fmtDuration(progress.playtime[id] || 0)}</b></span>

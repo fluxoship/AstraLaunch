@@ -3,26 +3,21 @@ import { useApp } from '../context/AppContext'
 import { firebaseReady } from '../firebase'
 import { fmtDuration } from '../lib/format'
 
-const LINKS = [
-  ['hub', '#/', 'Hub'],
-  ['leaderboards', '#/leaderboards', 'Leaderboards'],
-  ['friends', '#/friends', 'Friends'],
-]
-
-export default function Header({ route }) {
+// Slim top bar: sync status on the left, account actions on the right.
+// Navigation lives in the sidebar (the brand shows here only on small screens).
+export default function Header() {
   const { user, profile, displayName, totalPlaytime, openAuth, authReady } = useApp()
   const signedIn = !!user && !!profile
+  const [tone, label] = !firebaseReady
+    ? ['off', 'Offline mode']
+    : signedIn
+      ? ['on', 'Cloud sync on']
+      : ['guest', 'Guest: saved on this device']
 
   return (
     <header className="topbar">
-      <a className="brand" href="#/" aria-label="ZyrLaunch home"><Logo /></a>
-      <nav className="nav" aria-label="Main">
-        {LINKS.map(([id, href, label]) => (
-          <a key={id} href={href} className={route === id || (id === 'hub' && (route === 'play' || route === 'game')) ? 'active' : ''}>
-            {label}
-          </a>
-        ))}
-      </nav>
+      <a className="brand-mobile" href="#/" aria-label="ZyrLaunch home"><Logo size={22} /></a>
+      <span className={`status-chip ${tone}`}><i aria-hidden="true" />{label}</span>
       <div className="acct">
         {signedIn || !firebaseReady || !!user ? (
           <a className="chip user" href="#/profile" title="Open your profile">
