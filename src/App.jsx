@@ -25,12 +25,20 @@ function useRoute() {
   return hash.replace(/^#\/?/, '').split('/').filter(Boolean)
 }
 
+// External games (Minecraft) have no in-app player: send old /play links to the launcher.
+function Redirect({ to }) {
+  useEffect(() => { window.location.replace(to) }, [to])
+  return null
+}
+
 export default function App() {
   const [seg0 = 'hub', seg1 = ''] = useRoute()
 
   let page
   if (seg0 === 'game') page = <GameDetails key={seg1} id={seg1} />
-  else if (seg0 === 'play') page = <GameShell key={seg1} id={seg1} />
+  else if (seg0 === 'play') page = getGame(seg1)?.external
+    ? <Redirect to={`#/game/${seg1}`} />
+    : <GameShell key={seg1} id={seg1} />
   else if (seg0 === 'leaderboards') page = <Leaderboards />
   else if (seg0 === 'friends') page = <Friends />
   else if (seg0 === 'profile') page = <Profile />
