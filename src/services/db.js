@@ -160,3 +160,69 @@ export function sendMessage(chatId, me, text) {
     createdAt: serverTimestamp(),
   })
 }
+
+/* ---------- Player lookup (exact username, for the Friends page) ---------- */
+
+export async function lookupPlayer(name) {
+  const lower = String(name || '').trim().toLowerCase()
+  if (!/^[a-z0-9_]{3,16}$/.test(lower)) throw new Error('Use 3 to 16 letters, numbers or underscores.')
+  const nameSnap = await getDoc(doc(db, 'usernames', lower))
+  if (!nameSnap.exists()) throw new Error('No player with that username.')
+  const uid = nameSnap.data().uid
+  const snap = await getDoc(doc(db, 'users', uid))
+  if (!snap.exists()) throw new Error('No player with that username.')
+  const d = snap.data()
+  return { uid, username: d.username, totalScore: d.totalScore || 0, totalPlaytime: d.totalPlaytime || 0 }
+}
+
+/* ---------- Zyr Strike invites (invites/{autoId}; members = [from, to]) ---------- */
+
+// 5 characters, no 0/O/1/I, same shape as the Minecraft shared-world codes.
+const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const makeRoomCode = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => ROOM_ALPHABET[b % ROOM_ALPHABET.length]).join('')
+
+// friendship is an accepted friendships/{id} doc (with its id). Returns the new room code.
+export async function sendInvite(me, friendship, mode) {
+  const toUid = friendship.from === me.uid ? friendship.to : friendship.from
+  const toName = friendship.from === me.uid ? friendship.toName : friendship.fromName
+  const room = makeRoomCode()
+  await addDoc(collection(db, 'invites'), {
+    members: [me.uid, toUid],
+    from: me.uid,
+    to: toUid,
+    fromName: me.username,
+    toName,
+    friendshipId: friendship.id,
+    game: 'zyr-strike',
+    mode, // 'duel' | 'coop'
+    room,
+    status: 'pending',
+    createdAt: serverTimestamp(),
+  })
+  return room
+}
+
+export const respondInvite = (id, status) => updateDoc(doc(db, 'invites', id), { status }) // 'accepted' | 'declined'
+export const removeInvite = (id) => deleteDoc(doc(db, 'invites', id))
+
+export function subscribeInvites(uid, onData, onError) {
+  const q = query(collection(db, 'invites'), where('members', 'array-contains', uid), limit(30))
+  return onSnapshot(
+    q,
+    (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))),
+    onError,
+  )
+}
+
+/* ---------- Feedback (write-only from the client; read it in the Firebase console) ---------- */
+
+export function submitFeedback({ category, message, uid, username }) {
+  return addDoc(collection(db, 'feedback'), {
+    category,
+    message: message.trim().slice(0, 1000),
+    ...(uid ? { uid } : {}),
+    ...(username ? { username } : {}),
+    createdAt: serverTimestamp(),
+  })
+}
