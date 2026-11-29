@@ -62,6 +62,24 @@ const ICONS = {
       <circle cx="32" cy="32" r="5" fill={G1} />
     </>
   ),
+  'drift-hunters': (
+    <>
+      <path d="M8 58C10 44 20 38 34 36" fill="none" stroke={GREY} strokeWidth="3" strokeLinecap="round" />
+      <path d="M15 60C17 49 25 44 37 42" fill="none" stroke={GREY} strokeWidth="3" strokeLinecap="round" />
+      <circle cx="13" cy="46" r="6" fill={SILVER} opacity="0.35" />
+      <circle cx="21" cy="40" r="5" fill={SILVER} opacity="0.3" />
+      <circle cx="9" cy="38" r="4" fill={SILVER} opacity="0.22" />
+      <g transform="rotate(38 41 28)">
+        <rect x="31" y="8" width="20" height="40" rx="6" fill="#f97316" stroke={EDGE} strokeWidth="2" />
+        <rect x="34" y="20" width="14" height="12" rx="2" fill={INK} />
+        <rect x="35" y="9" width="2" height="9" fill="#f4f6fb" />
+        <rect x="45" y="9" width="2" height="9" fill="#f4f6fb" />
+        <rect x="29" y="12" width="3" height="9" fill={G1} />
+        <rect x="50" y="12" width="3" height="9" fill={G1} />
+        <rect x="31" y="42" width="20" height="4" fill={INK} />
+      </g>
+    </>
+  ),
   'slope-rush': (
     <>
       <polygon points="32,4 56,56 8,56" fill="none" stroke={G1} strokeWidth="3" strokeLinejoin="round" />
