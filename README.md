@@ -1,4 +1,4 @@
-######################################## AstraLaunch
+# AstraLaunch
 
 Browser games in one portal. React + Vite, Firebase (Auth + Firestore), deployed on Cloudflare Pages.
 
