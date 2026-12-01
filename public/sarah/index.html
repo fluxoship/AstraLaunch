@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sarah</title>
+  <style>
+    :root {
+      --bg: #161513;
+      --surface: #24221f;
+      --surface-2: #1c1a17;
+      --border: #36322d;
+      --ink: #d8d0c3;
+      --muted: #8c8478;
+      --amber: #c99b52;
+      --amber-glow: rgba(201, 155, 82, 0.14);
+
+      /* Muted block token tones */
+      --t-leaf: #6f856b;
+      --t-clay: #9e6b56;
+      --t-slate: #64798a;
+      --t-stone: #9e9587;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .page {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Lamp & Name area */
+    .lamp-zone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      padding-bottom: 14px;
+    }
+
+    .lamp-light-pool {
+      position: absolute;
+      top: 38px;
+      width: 300px;
+      height: 190px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, var(--amber-glow) 0%, rgba(201, 155, 82, 0) 72%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    body.lamp-on .lamp-light-pool {
+      opacity: 1;
+    }
+
+    .lamp-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--ink);
+      outline-offset: 6px;
+    }
+
+    .lamp-svg {
+      width: 148px;
+      height: 132px;
+      overflow: visible;
+    }
+
+    .lamp-shade {
+      fill: #2a2723;
+      stroke: #49443d;
+      stroke-width: 1.75;
+      transition: fill 0.35s ease, stroke 0.35s ease;
+    }
+
+    body.lamp-on .lamp-shade {
+      fill: #383126;
+      stroke: #8c6d3f;
+    }
+
+    .lamp-bulb {
+      fill: #2c2925;
+      transition: fill 0.35s ease, filter 0.35s ease;
+    }
+
+    body.lamp-on .lamp-bulb {
+      fill: #e3bc78;
+      filter: drop-shadow(0 0 8px rgba(201, 155, 82, 0.55));
+    }
+
+    .lamp-stem {
+      stroke: #49443d;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+    }
+
+    .lamp-chain {
+      stroke: #6e675d;
+      stroke-width: 1.4;
+      stroke-dasharray: 2 2;
+      transform-origin: 106px 76px;
+      transition: transform 0.22s ease;
+    }
+
+    .lamp-btn:active .lamp-chain {
+      transform: translateY(5px);
+    }
+
+    .lamp-hint {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      user-select: none;
+    }
+
+    /* Flickering "sarah" text */
+    .name-sign {
+      margin-top: 8px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sarah-word {
+      font-size: 38px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      user-select: none;
+    }
+
+    body.lamp-on .sarah-word {
+      opacity: 0.94;
+      transform: translateY(0);
+      animation: gentleFlicker 5.8s infinite;
+    }
+
+    @keyframes gentleFlicker {
+      0%, 100% {
+        opacity: 0.94;
+        text-shadow: 0 0 12px rgba(201, 155, 82, 0.25);
+      }
+      14% {
+        opacity: 0.89;
+        text-shadow: 0 0 9px rgba(201, 155, 82, 0.18);
+      }
+      15% {
+        opacity: 0.72;
+        text-shadow: 0 0 5px rgba(201, 155, 82, 0.1);
+      }
+      16.5% {
+        opacity: 0.95;
+        text-shadow: 0 0 14px rgba(201, 155, 82, 0.28);
+      }
+      47% {
+        opacity: 0.92;
+      }
+      48% {
+        opacity: 0.81;
+      }
+      49% {
+        opacity: 0.94;
+      }
+      78% {
+        opacity: 0.95;
+      }
+      79% {
+        opacity: 0.76;
+      }
+      80.5% {
+        opacity: 0.91;
+      }
+    }
+
+    /* Game section revealed when lamp is turned on */
+    .game-section {
+      width: 100%;
+      margin-top: 18px;
+      opacity: 0;
+      max-height: 0;
+      overflow: hidden;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease, max-height 0.55s ease;
+    }
+
+    body.lamp-on .game-section {
+      opacity: 1;
+      max-height: 1100px;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .scores {
+      display: flex;
+      gap: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .scores span strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .scores span {
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-quiet {
+      background: var(--surface-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-quiet:hover {
+      background: #2c2925;
+      border-color: #4d473f;
+    }
+
+    /* 8x8 Grid */
+    .board-wrap {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      touch-action: none;
+    }
+
+    .cell {
+      background: var(--surface-2);
+      border: 1px solid #2c2925;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.18s ease;
+      cursor: pointer;
+    }
+
+    .cell.preview-ok {
+      border-color: rgba(201, 155, 82, 0.55);
+      background: rgba(201, 155, 82, 0.1);
+    }
+
+    .cell.preview-bad {
+      border-color: rgba(158, 107, 86, 0.55);
+      background: rgba(158, 107, 86, 0.12);
+    }
+
+    .cell.clearing {
+      transform: scale(0.82);
+      opacity: 0.25;
+    }
+
+    /* Custom Token Icons */
+    .token {
+      width: 82%;
+      height: 82%;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      user-select: none;
+    }
+
+    .token svg {
+      width: 72%;
+      height: 72%;
+      display: block;
+    }
+
+    .token-leaf {
+      background-color: var(--t-leaf);
+      color: #e4ebe2;
+    }
+
+    .token-clay {
+      background-color: var(--t-clay);
+      color: #f0e4de;
+    }
+
+    .token-slate {
+      background-color: var(--t-slate);
+      color: #e1e8ed;
+    }
+
+    .token-stone {
+      background-color: var(--t-stone);
+      color: #24221f;
+    }
+
+    /* Tray of 3 selectable pieces */
+    .tray {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      min-height: 98px;
+    }
+
+    .piece-slot {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      touch-action: none;
+    }
+
+    .piece-slot.empty {
+      opacity: 0.25;
+      cursor: default;
+    }
+
+    .piece-slot.selected {
+      border-color: var(--amber);
+      background: #2b2722;
+    }
+
+    .piece-mini-grid {
+      display: grid;
+      gap: 2px;
+      pointer-events: none;
+    }
+
+    .piece-mini-cell {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .piece-mini-cell.filled {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .piece-mini-cell svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .status-line {
+      margin-top: 10px;
+      min-height: 20px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .game-over-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid #594b38;
+      border-radius: 8px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .game-over-banner.visible {
+      display: flex;
+    }
+
+    /* Floating drag ghost */
+    .drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 50;
+      transform: translate(-50%, -75%);
+      display: none;
+      opacity: 0.92;
+    }
+
+    .drag-ghost.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- Interactive Lamp & Flickering Name -->
+    <section class="lamp-zone" aria-label="Interactive lamp">
+      <div class="lamp-light-pool" aria-hidden="true"></div>
+
+      <button id="lampToggle" class="lamp-btn" type="button" aria-pressed="false" aria-label="Turn lamp on or off">
+        <svg class="lamp-svg" viewBox="0 0 148 132" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Cord from top -->
+          <line x1="74" y1="0" x2="74" y2="26" class="lamp-stem" />
+          <!-- Pull chain -->
+          <line x1="106" y1="42" x2="106" y2="76" class="lamp-chain" />
+          <circle cx="106" cy="79" r="3" fill="#8c8478" />
+          <!-- Bulb -->
+          <ellipse cx="74" cy="68" rx="11" ry="12" class="lamp-bulb" />
+          <!-- Lampshade -->
+          <path d="M46 66 L58 26 L90 26 L102 66 Z" class="lamp-shade" />
+          <line x1="46" y1="66" x2="102" y2="66" stroke="#49443d" stroke-width="1.5" />
+        </svg>
+        <span id="lampHint" class="lamp-hint">turn the lamp on</span>
+      </button>
+
+      <div class="name-sign">
+        <span id="sarahName" class="sarah-word">sarah</span>
+      </div>
+    </section>
+
+    <!-- Block Blast Game Below -->
+    <section id="gameSection" class="game-section" aria-label="Block game">
+      <div class="game-header">
+        <div class="scores">
+          <span>score <strong id="scoreVal">0</strong></span>
+          <span>best <strong id="bestVal">0</strong></span>
+        </div>
+        <div class="controls">
+          <button id="soundBtn" class="btn-quiet" type="button" aria-pressed="false">sound: off</button>
+          <button id="resetBtn" class="btn-quiet" type="button">new round</button>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="8 by 8 board"></div>
+      </div>
+
+      <div id="tray" class="tray" aria-label="Available pieces"></div>
+
+      <div class="status-line">
+        <span id="statusText">pick a piece below, then tap a spot on the board</span>
+        <span id="linesText"></span>
+      </div>
+
+      <div id="gameOverBanner" class="game-over-banner">
+        <span>no moves left for the current pieces.</span>
+        <button id="playAgainBtn" class="btn-quiet" type="button">start over</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="dragGhost" class="drag-ghost" aria-hidden="true"></div>
+
+  <script>
+    (function () {
+      const GRID_SIZE = 8;
+      const BEST_KEY = 'sarah_quiet_blocks_best_v1';
+
+      // Custom token definitions (leaf, clay, slate, stone)
+      const TOKENS = [
+        {
+          id: 'leaf',
+          cls: 'token-leaf',
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 5C11 5 6 10 6 18c8 0 13-5 13-13Z"/>
+            <path d="M6 18L15 9"/>
+          </svg>`
+        },
+        {
+          id: 'clay',
+          cls: 'token-clay',
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3c4 2.5 6 6 6 9.5a6 6 0 0 1-12 0C6 9 8 5.5 12 3Z"/>
+            <path d="M12 12v7"/>
+          </svg>`
+        },
+        {
+          id: 'slate',
+          cls: 'token-slate',
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 14.5A6.5 6.5 0 0 1 9.5 6c0-.8.15-1.55.4-2.25A7.5 7.5 0 1 0 20.25 14.1c-.7.25-1.45.4-2.25.4Z"/>
+          </svg>`
+        },
+        {
+          id: 'stone',
+          cls: 'token-stone',
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 15.5c0-4 3-7.5 7-7.5s7 3.5 7 7.5c0 2-1.8 3.5-7 3.5s-7-1.5-7-3.5Z"/>
+          </svg>`
+        }
+      ];
+
+      // Simple polyomino shapes
+      const SHAPES = [
+        [[1]],
+        [[1, 1]],
+        [[1], [1]],
+        [[1, 1, 1]],
+        [[1], [1], [1]],
+        [[1, 1], [1, 1]],
+        [[1, 0], [1, 0], [1, 1]],
+        [[0, 1], [0, 1], [1, 1]],
+        [[1, 1, 1], [0, 1, 0]],
+        [[1, 1, 0], [0, 1, 1]],
+        [[0, 1, 1], [1, 1, 0]],
+        [[1, 1], [1, 0]],
+        [[1, 1], [0, 1]]
+      ];
+
+      // Lamp state
+      let lampOn = false;
+      const lampToggle = document.getElementById('lampToggle');
+      const lampHint = document.getElementById('lampHint');
+      const sarahName = document.getElementById('sarahName');
+
+      // Optional peaceful sound (off by default)
+      let soundOn = false;
+      let audioCtx = null;
+
+      function playSoftTone(freq, duration = 0.09) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.03, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_) {}
+      }
+
+      function setLampState(on) {
+        lampOn = on;
+        document.body.classList.toggle('lamp-on', lampOn);
+        lampToggle.setAttribute('aria-pressed', String(lampOn));
+        lampHint.textContent = lampOn ? 'turn the lamp off' : 'turn the lamp on';
+        playSoftTone(lampOn ? 390 : 280, 0.11);
+      }
+
+      lampToggle.addEventListener('click', () => {
+        setLampState(!lampOn);
+      });
+
+      // Game state
+      let grid = createEmptyGrid();
+      let trayPieces = [null, null, null];
+      let selectedIndex = null;
+      let score = 0;
+      let bestScore = loadBest();
+      let isAnimatingClear = false;
+
+      // Dragging state
+      let dragState = null;
+
+      const boardEl = document.getElementById('board');
+      const trayEl = document.getElementById('tray');
+      const scoreEl = document.getElementById('scoreVal');
+      const bestEl = document.getElementById('bestVal');
+      const statusTextEl = document.getElementById('statusText');
+      const linesTextEl = document.getElementById('linesText');
+      const resetBtn = document.getElementById('resetBtn');
+      const playAgainBtn = document.getElementById('playAgainBtn');
+      const gameOverBanner = document.getElementById('gameOverBanner');
+      const soundBtn = document.getElementById('soundBtn');
+      const dragGhost = document.getElementById('dragGhost');
+
+      bestEl.textContent = String(bestScore);
+
+      function loadBest() {
+        try {
+          const v = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+          return Number.isFinite(v) && v > 0 ? v : 0;
+        } catch (_) {
+          return 0;
+        }
+      }
+
+      function saveBest(val) {
+        try {
+          localStorage.setItem(BEST_KEY, String(val));
+        } catch (_) {}
+      }
+
+      function createEmptyGrid() {
+        return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+      }
+
+      function randomPiece() {
+        const matrix = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        const token = TOKENS[Math.floor(Math.random() * TOKENS.length)];
+        return { matrix, token };
+      }
+
+      function refillTrayIfNeeded() {
+        if (trayPieces.every(p => p === null)) {
+          trayPieces = [randomPiece(), randomPiece(), randomPiece()];
+          selectedIndex = null;
+        }
+      }
+
+      function renderBoard() {
+        boardEl.innerHTML = '';
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.row = String(r);
+            cell.dataset.col = String(c);
+            cell.setAttribute('role', 'gridcell');
+
+            const val = grid[r][c];
+            if (val) {
+              const tok = document.createElement('div');
+              tok.className = `token ${val.cls}`;
+              tok.innerHTML = val.svg;
+              cell.appendChild(tok);
+            }
+
+            cell.addEventListener('pointerenter', () => {
+              if (selectedIndex !== null && !dragState) {
+                previewPlacement(r, c, trayPieces[selectedIndex]);
+              }
+            });
+
+            cell.addEventListener('click', () => {
+              if (isAnimatingClear) return;
+              if (selectedIndex !== null && trayPieces[selectedIndex]) {
+                tryPlaceAt(selectedIndex, r, c);
+              }
+            });
+
+            boardEl.appendChild(cell);
+          }
+        }
+      }
+
+      function clearPreview() {
+        boardEl.querySelectorAll('.cell').forEach(el => {
+          el.classList.remove('preview-ok', 'preview-bad');
+        });
+      }
+
+      function previewPlacement(anchorR, anchorC, piece) {
+        clearPreview();
+        if (!piece) return;
+        const canFit = canPlacePiece(piece.matrix, anchorR, anchorC);
+        const rows = piece.matrix.length;
+        const cols = piece.matrix[0].length;
+
+        for (let dr = 0; dr < rows; dr++) {
+          for (let dc = 0; dc < cols; dc++) {
+            if (!piece.matrix[dr][dc]) continue;
+            const tr = anchorR + dr;
+            const tc = anchorC + dc;
+            if (tr >= 0 && tr < GRID_SIZE && tc >= 0 && tc < GRID_SIZE) {
+              const idx = tr * GRID_SIZE + tc;
+              const cellEl = boardEl.children[idx];
+              if (cellEl) {
+                cellEl.classList.add(canFit ? 'preview-ok' : 'preview-bad');
+              }
+            }
+          }
+        }
+      }
+
+      function canPlacePiece(matrix, startR, startC) {
+        const rows = matrix.length;
+        const cols = matrix[0].length;
+        if (startR < 0 || startC < 0 || startR + rows > GRID_SIZE || startC + cols > GRID_SIZE) {
+          return false;
+        }
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (matrix[r][c] && grid[startR + r][startC + c] !== null) {
+              return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      function hasAnyMove() {
+        for (let i = 0; i < trayPieces.length; i++) {
+          const piece = trayPieces[i];
+          if (!piece) continue;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if (canPlacePiece(piece.matrix, r, c)) {
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      function renderTray() {
+        trayEl.innerHTML = '';
+        trayPieces.forEach((piece, index) => {
+          const slot = document.createElement('div');
+          slot.className = 'piece-slot';
+          if (!piece) {
+            slot.classList.add('empty');
+            trayEl.appendChild(slot);
+            return;
+          }
+          if (selectedIndex === index) {
+            slot.classList.add('selected');
+          }
+
+          const mini = buildMiniGrid(piece, 16, 12);
+          slot.appendChild(mini);
+
+          slot.addEventListener('click', () => {
+            if (isAnimatingClear) return;
+            selectedIndex = selectedIndex === index ? null : index;
+            clearPreview();
+            renderTray();
+            statusTextEl.textContent = selectedIndex !== null
+              ? 'tap a cell on the board to place'
+              : 'pick a piece below, then tap a spot on the board';
+          });
+
+          slot.addEventListener('pointerdown', (e) => {
+            if (isAnimatingClear || e.button !== 0) return;
+            selectedIndex = index;
+            renderTray();
+            startDrag(index, e);
+          });
+
+          trayEl.appendChild(slot);
+        });
+      }
+
+      function buildMiniGrid(piece, cellPx, iconPx) {
+        const rows = piece.matrix.length;
+        const cols = piece.matrix[0].length;
+        const gridDiv = document.createElement('div');
+        gridDiv.className = 'piece-mini-grid';
+        gridDiv.style.gridTemplateColumns = `repeat(${cols}, ${cellPx}px)`;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'piece-mini-cell';
+            cell.style.width = `${cellPx}px`;
+            cell.style.height = `${cellPx}px`;
+            if (piece.matrix[r][c]) {
+              cell.classList.add('filled', piece.token.cls);
+              cell.innerHTML = piece.token.svg;
+              const svg = cell.querySelector('svg');
+              if (svg) {
+                svg.style.width = `${iconPx}px`;
+                svg.style.height = `${iconPx}px`;
+              }
+            }
+            gridDiv.appendChild(cell);
+          }
+        }
+        return gridDiv;
+      }
+
+      function startDrag(pieceIndex, e) {
+        const piece = trayPieces[pieceIndex];
+        if (!piece) return;
+
+        dragGhost.innerHTML = '';
+        dragGhost.appendChild(buildMiniGrid(piece, 22, 16));
+        dragGhost.style.left = `${e.clientX}px`;
+        dragGhost.style.top = `${e.clientY}px`;
+        dragGhost.classList.add('visible');
+
+        dragState = { pieceIndex, piece };
+      }
+
+      function getBoardCellFromPoint(x, y) {
+        const rect = boardEl.getBoundingClientRect();
+        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+          return null;
+        }
+        const col = Math.floor(((x - rect.left) / rect.width) * GRID_SIZE);
+        const row = Math.floor(((y - rect.top) / rect.height) * GRID_SIZE);
+        if (row < 0 || row >= GRID_SIZE || col < 0 || col >= GRID_SIZE) return null;
+        return { row, col };
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragState) return;
+        dragGhost.style.left = `${e.clientX}px`;
+        dragGhost.style.top = `${e.clientY}px`;
+
+        const target = getBoardCellFromPoint(e.clientX, e.clientY);
+        if (target) {
+          previewPlacement(target.row, target.col, dragState.piece);
+        } else {
+          clearPreview();
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!dragState) return;
+        const { pieceIndex } = dragState;
+        dragGhost.classList.remove('visible');
+        dragState = null;
+
+        const target = getBoardCellFromPoint(e.clientX, e.clientY);
+        clearPreview();
+        if (target) {
+          tryPlaceAt(pieceIndex, target.row, target.col);
+        }
+      });
+
+      function tryPlaceAt(pieceIndex, startR, startC) {
+        const piece = trayPieces[pieceIndex];
+        if (!piece) return;
+        if (!canPlacePiece(piece.matrix, startR, startC)) {
+          statusTextEl.textContent = 'cannot place there';
+          return;
+        }
+
+        let placedCells = 0;
+        const rows = piece.matrix.length;
+        const cols = piece.matrix[0].length;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (piece.matrix[r][c]) {
+              grid[startR + r][startC + c] = piece.token;
+              placedCells++;
+            }
+          }
+        }
+
+        trayPieces[pieceIndex] = null;
+        selectedIndex = null;
+        score += placedCells;
+        playSoftTone(440, 0.07);
+
+        const fullRows = [];
+        const fullCols = [];
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+          if (grid[r].every(cell => cell !== null)) {
+            fullRows.push(r);
+          }
+        }
+
+        for (let c = 0; c < GRID_SIZE; c++) {
+          let allFilled = true;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            if (grid[r][c] === null) {
+              allFilled = false;
+              break;
+            }
+          }
+          if (allFilled) {
+            fullCols.push(c);
+          }
+        }
+
+        const clearedCount = fullRows.length + fullCols.length;
+        if (clearedCount > 0) {
+          isAnimatingClear = true;
+          const toClear = new Set();
+          fullRows.forEach(r => {
+            for (let c = 0; c < GRID_SIZE; c++) toClear.add(`${r},${c}`);
+          });
+          fullCols.forEach(c => {
+            for (let r = 0; r < GRID_SIZE; r++) toClear.add(`${r},${c}`);
+          });
+
+          toClear.forEach(key => {
+            const [r, c] = key.split(',').map(Number);
+            const cellEl = boardEl.children[r * GRID_SIZE + c];
+            if (cellEl) cellEl.classList.add('clearing');
+          });
+
+          score += clearedCount * 10 + (clearedCount > 1 ? (clearedCount - 1) * 5 : 0);
+          linesTextEl.textContent = `cleared ${clearedCount} ${clearedCount === 1 ? 'line' : 'lines'}`;
+          playSoftTone(587, 0.14);
+
+          setTimeout(() => {
+            toClear.forEach(key => {
+              const [r, c] = key.split(',').map(Number);
+              grid[r][c] = null;
+            });
+            isAnimatingClear = false;
+            afterMoveCleanup();
+          }, 190);
+        } else {
+          linesTextEl.textContent = '';
+          afterMoveCleanup();
+        }
+
+        updateScores();
+        renderBoard();
+        renderTray();
+      }
+
+      function afterMoveCleanup() {
+        refillTrayIfNeeded();
+        renderBoard();
+        renderTray();
+        updateScores();
+
+        if (!hasAnyMove()) {
+          gameOverBanner.classList.add('visible');
+          statusTextEl.textContent = 'round complete';
+        } else {
+          gameOverBanner.classList.remove('visible');
+          statusTextEl.textContent = 'pick a piece below, then tap a spot on the board';
+        }
+      }
+
+      function updateScores() {
+        scoreEl.textContent = String(score);
+        if (score > bestScore) {
+          bestScore = score;
+          bestEl.textContent = String(bestScore);
+          saveBest(bestScore);
+        }
+      }
+
+      function resetRound() {
+        grid = createEmptyGrid();
+        trayPieces = [randomPiece(), randomPiece(), randomPiece()];
+        selectedIndex = null;
+        score = 0;
+        isAnimatingClear = false;
+        linesTextEl.textContent = '';
+        statusTextEl.textContent = 'pick a piece below, then tap a spot on the board';
+        gameOverBanner.classList.remove('visible');
+        updateScores();
+        renderBoard();
+        renderTray();
+      }
+
+      resetBtn.addEventListener('click', resetRound);
+      playAgainBtn.addEventListener('click', resetRound);
+
+      soundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        soundBtn.setAttribute('aria-pressed', String(soundOn));
+        soundBtn.textContent = soundOn ? 'sound: on' : 'sound: off';
+        if (soundOn) playSoftTone(440, 0.08);
+      });
+
+      // Initialize
+      resetRound();
+    })();
+  </script>
+</body>
+</html>
