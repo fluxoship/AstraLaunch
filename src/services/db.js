@@ -175,7 +175,7 @@ export async function lookupPlayer(name) {
   return { uid, username: d.username, totalScore: d.totalScore || 0, totalPlaytime: d.totalPlaytime || 0 }
 }
 
-/* ---------- Zyr Strike invites (invites/{autoId}; members = [from, to]) ---------- */
+/* ---------- Astra Strike invites (invites/{autoId}; members = [from, to]) ---------- */
 
 // 5 characters, no 0/O/1/I, same shape as the Minecraft shared-world codes.
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -194,7 +194,7 @@ export async function sendInvite(me, friendship, mode) {
     fromName: me.username,
     toName,
     friendshipId: friendship.id,
-    game: 'zyr-strike',
+    game: 'astra-strike',
     mode, // 'duel' | 'coop'
     room,
     status: 'pending',
@@ -225,4 +225,17 @@ export function submitFeedback({ category, message, uid, username }) {
     ...(username ? { username } : {}),
     createdAt: serverTimestamp(),
   })
+}
+
+/* ---------- Achievements (users/{uid}/private/achievements, owner-only) ---------- */
+
+const achievementsRef = (uid) => doc(db, 'users', uid, 'private', 'achievements')
+
+export async function getAchievements(uid) {
+  const snap = await getDoc(achievementsRef(uid))
+  return snap.exists() ? snap.data() : null
+}
+
+export async function saveAchievements(uid, data) {
+  await setDoc(achievementsRef(uid), { ...data, updatedAt: serverTimestamp() })
 }
