@@ -4,7 +4,7 @@ import { read, write } from './storage'
 // Device-level UI preferences (not synced to the cloud). A tiny external store so the
 // sidebar and the Settings page stay in step without another context provider.
 export const DEFAULT_SETTINGS = {
-  sidebarCollapsed: true,
+  sidebarCollapsed: false,
   cardSize: 'm', // 's' | 'm' | 'l'
   showCardStats: false,
   glow: true,

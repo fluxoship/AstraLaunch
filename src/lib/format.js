@@ -25,6 +25,7 @@ export function timeOf(ts) {
 }
 
 // Username + password sign-in is mapped to a synthetic email for Firebase Auth.
+// Do NOT rename this domain: existing accounts were created with it and could not sign in.
 export const EMAIL_DOMAIN = 'zyrlaunch.local'
 export const usernameToEmail = (username) => `${username.toLowerCase()}@${EMAIL_DOMAIN}`
 export const isSyntheticEmail = (email) => !!email && email.endsWith(`@${EMAIL_DOMAIN}`)
