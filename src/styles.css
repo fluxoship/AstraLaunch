@@ -635,3 +635,63 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
 @media (max-width: 760px) { .banner-card { width: 150px; } .cover-meta { min-height: 6.4rem; } }
 .acct .btn { white-space: nowrap; }
 @media (max-width: 760px) { .acct .btn { padding: 0.4rem 0.75rem; font-size: 0.85rem; } .acct { gap: 0.35rem; } }
+
+/* True full-viewport fullscreen stage */
+.stage:fullscreen,
+.stage:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 12px;
+  border-radius: 0;
+  background: #060911;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage:fullscreen > *,
+.stage:-webkit-full-screen > * {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.stage:fullscreen .fps-view,
+.stage:-webkit-full-screen .fps-view {
+  width: 100%;
+  height: 100%;
+}
+
+.stage:fullscreen .snake,
+.stage:-webkit-full-screen .snake {
+  width: 100%;
+  height: 100%;
+  max-width: min(1400px, 100%);
+  margin: 0 auto;
+  justify-content: center;
+}
+
+.stage:fullscreen .canvas-wrap,
+.stage:-webkit-full-screen .canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage:fullscreen .canvas-wrap > canvas,
+.stage:-webkit-full-screen .canvas-wrap > canvas {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+}
