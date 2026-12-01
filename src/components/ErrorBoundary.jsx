@@ -8,7 +8,7 @@ export default class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    console.error('ZyrLaunch render error:', error, info)
+    console.error('AstraLaunch render error:', error, info)
   }
 
   render() {
@@ -19,7 +19,7 @@ export default class ErrorBoundary extends Component {
         <p>{this.state.error.message || 'Unexpected error.'}</p>
         <div className="row">
           <button className="btn primary" onClick={() => this.setState({ error: null })}>Try again</button>
-          <a className="btn" href="#/">Back to the hub</a>
+          <a className="btn" href="/">Back to the hub</a>
         </div>
       </div>
     )

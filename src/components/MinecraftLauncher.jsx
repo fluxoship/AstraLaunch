@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAchievements } from '../context/AchievementsContext'
 import { MC_CLIENTS, getClient, getSavedClientId, saveClientId } from '../lib/mcClients'
 
 const HOST_STEPS = [
@@ -17,6 +18,7 @@ const JOIN_STEPS = [
 export default function MinecraftLauncher() {
   const [id, setId] = useState(getSavedClientId)
   const client = getClient(id)
+  const { markPlayed } = useAchievements()
 
   const pick = (next) => {
     setId(next)
@@ -52,6 +54,7 @@ export default function MinecraftLauncher() {
             href={client.url}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => markPlayed('minecraft')}
           >
             Launch {client.label}
           </a>

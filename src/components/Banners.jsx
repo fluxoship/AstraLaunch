@@ -1,14 +1,8 @@
 import { firebaseReady, initError, missingVars } from '../firebase'
 import { useApp } from '../context/AppContext'
+import Loader from './Loader'
 
-export function Logo({ size = 26 }) {
-  return (
-    <span className="logo" style={{ fontSize: size }} aria-label="ZyrLaunch">
-      <span className="zyr">Zyr</span>
-      <span className="launch">Launch</span>
-    </span>
-  )
-}
+export { Logo } from './Brand'
 
 // Shown instead of crashing when Firebase env vars are missing or invalid.
 export function ConfigBanner() {
@@ -39,6 +33,6 @@ export function SyncBanner() {
       </div>
     )
   }
-  if (syncing) return <div className="banner info" role="status">Syncing your progress...</div>
+  if (syncing) return <div className="banner info"><Loader label="Syncing your progress" /></div>
   return null
 }

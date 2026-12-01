@@ -16,11 +16,11 @@ export default function Header() {
 
   return (
     <header className="topbar">
-      <a className="brand-mobile" href="#/" aria-label="ZyrLaunch home"><Logo size={22} /></a>
+      <a className="brand-mobile" href="/" aria-label="AstraLaunch home"><Logo size={22} /></a>
       <span className={`status-chip ${tone}`}><i aria-hidden="true" />{label}</span>
       <div className="acct">
         {signedIn || !firebaseReady || !!user ? (
-          <a className="chip user" href="#/profile" title="Open your profile">
+          <a className="chip user" href="/profile" title="Open your profile">
             <b>{displayName}</b>
             <span>{fmtDuration(totalPlaytime)} played</span>
           </a>

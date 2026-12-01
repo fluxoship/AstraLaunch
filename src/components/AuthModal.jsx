@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext'
 import { firebaseReady, missingVars } from '../firebase'
 import { isUsernameAvailable } from '../services/db'
 import { validateUsername } from '../lib/format'
+import { Logo } from './Brand'
 
 // Live availability check for a username field.
 function useAvailability(username, enabled) {
@@ -62,8 +63,6 @@ function UsernameField({ value, onChange, state, autoFocus, checkHint = true }) 
   )
 }
 
-const AUTH_TILES = 240
-
 function Modal({ title, onClose, children }) {
   useEffect(() => {
     if (!onClose) return undefined
@@ -73,10 +72,9 @@ function Modal({ title, onClose, children }) {
   }, [onClose])
   return (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div className="auth-grid" aria-hidden="true" onMouseDown={onClose}>
-        {Array.from({ length: AUTH_TILES }, (_, i) => <i key={i} />)}
-      </div>
+      <div className="auth-orbit" aria-hidden="true"><i /><i /><i /></div>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal-brand"><Logo size={24} /></div>
         <div className="modal-head">
           <h2>{title}</h2>
           {onClose && <button className="btn ghost small" onClick={onClose} aria-label="Close">Close</button>}

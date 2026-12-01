@@ -1,7 +1,8 @@
 import { getGame } from '../games'
 import { useApp } from '../context/AppContext'
 import { fmtDuration } from '../lib/format'
-import { GameBanner } from './Icons'
+import { GameBanner } from './GameArt'
+import { NavIcon } from './NavIcons'
 import MinecraftLauncher from './MinecraftLauncher'
 
 export default function GameDetails({ id }) {
@@ -25,7 +26,7 @@ export default function GameDetails({ id }) {
 
   return (
     <section className="details">
-      <GameBanner id={id} title={game.title} />
+      <GameBanner game={game} />
 
       <div className="details-head">
         <div>
@@ -61,8 +62,8 @@ export default function GameDetails({ id }) {
           <h2>{game.external ? 'About this launcher' : 'Your stats'}</h2>
           {game.external ? (
             <p className="hint">
-              Minecraft runs in a separate tab, so ZyrLaunch does not track playtime or scores for it.
-              Worlds are stored by the browser, not by your ZyrLaunch account.
+              Minecraft runs in a separate tab, so AstraLaunch does not track playtime or scores for it.
+              Worlds are stored by the browser, not by your AstraLaunch account.
             </p>
           ) : (
             <div className="stat-grid one">

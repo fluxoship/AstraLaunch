@@ -34,7 +34,7 @@ function InviteButtons({ friendship, me }) {
 
   return (
     <div className="invite-actions">
-      <span className="hint">Zyr Strike</span>
+      <span className="hint">Astra Strike</span>
       <button className="btn small" disabled={!!busy} onClick={() => send('duel')}>Invite to Duel</button>
       <button className="btn small" disabled={!!busy} onClick={() => send('coop')}>Invite to Co-op</button>
       {note && (
@@ -125,7 +125,7 @@ function Invites() {
 
   return (
     <div>
-      <h3>Zyr Strike invites</h3>
+      <h3>Astra Strike invites</h3>
       {(error || err) && <p className="hint bad" role="alert">{error || err}</p>}
       <ul className="list">
         {incoming.map((i) => (
@@ -330,7 +330,7 @@ export default function Friends() {
     return (
       <div className="panel empty">
         <h2>Sign in to add friends</h2>
-        <p>Friends, requests, chat and Zyr Strike invites are tied to your account.</p>
+        <p>Friends, requests, chat and Astra Strike invites are tied to your account.</p>
         <button className="btn primary" onClick={() => openAuth('signin')}>Sign in</button>
       </div>
     )

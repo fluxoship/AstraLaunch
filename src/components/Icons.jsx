@@ -1,10 +1,10 @@
-const G1 = '#39ff14'
-const G2 = '#22ff55'
+const G1 = '#00d4ff'
+const G2 = '#38bdf8'
 const SILVER = '#c9ced8'
 const GREY = '#5b6573'
-const INK = '#12151b'
+const INK = '#0e131b'
 const RED = '#ef4444'
-const EDGE = '#0a0c0f'
+const EDGE = '#07090d'
 
 const ICONS = {
   minecraft: (
@@ -23,7 +23,7 @@ const ICONS = {
       <polygon points="50,34 53,32 53,36 50,38" fill="#7a4e28" />
     </>
   ),
-  'zyr-strike': (
+  'astra-strike': (
     <>
       <circle cx="32" cy="32" r="20" fill="none" stroke={G1} strokeWidth="3" />
       <circle cx="32" cy="32" r="10" fill="none" stroke={SILVER} strokeWidth="1.5" strokeDasharray="3 3" />
@@ -102,15 +102,5 @@ export function GameIcon({ id, size = 64, title }) {
     <svg viewBox="0 0 64 64" width={size} height={size} role="img" aria-label={title || id}>
       {ICONS[id] || ICONS.default}
     </svg>
-  )
-}
-
-export function GameBanner({ id, title }) {
-  return (
-    <div className="banner-art">
-      <span className="ghost left" aria-hidden="true"><GameIcon id={id} size={150} /></span>
-      <span className="ghost right" aria-hidden="true"><GameIcon id={id} size={150} /></span>
-      <GameIcon id={id} size={132} title={title} />
-    </div>
   )
 }

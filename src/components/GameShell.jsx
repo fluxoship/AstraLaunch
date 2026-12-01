@@ -1,15 +1,22 @@
-import { Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getGame } from '../games'
 import { useApp } from '../context/AppContext'
 import { usePlaytime } from '../hooks/usePlaytime'
 import { fmtDuration } from '../lib/format'
 import ErrorBoundary from './ErrorBoundary'
+import Loader from './Loader'
+import { useAchievements } from '../context/AchievementsContext'
 
 export default function GameShell({ id, room = null }) {
   const game = getGame(id)
   const { progress, addPlaytime, saveGame, getSave, getBest, submitScore, cloud, openAuth } = useApp()
   const [session, setSession] = useState(0)
   const stage = useRef(null)
+  const { markPlayed } = useAchievements()
+
+  useEffect(() => {
+    if (game) markPlayed(game.id)
+  }, [game, markPlayed])
 
   const onTick = useCallback((dt) => setSession((s) => s + dt), [])
   usePlaytime(game?.id, addPlaytime, onTick)
@@ -32,7 +39,7 @@ export default function GameShell({ id, room = null }) {
       <div className="panel empty">
         <h2>That game does not exist</h2>
         <p>The link may be old. Pick something from the hub.</p>
-        <a className="btn primary" href="#/">Back to the hub</a>
+        <a className="btn primary" href="/">Back to the hub</a>
       </div>
     )
   }
@@ -43,8 +50,8 @@ export default function GameShell({ id, room = null }) {
   return (
     <section className="shell">
       <div className="shell-bar">
-        <a className="btn ghost small" href="#/">Hub</a>
-        <a className="btn ghost small" href={`#/game/${id}`}>Details</a>
+        <a className="btn ghost small" href="/">Hub</a>
+        <a className="btn ghost small" href={`/game/${id}`}>Details</a>
         <h1>{game.title}</h1>
         {room && <span className="badge pvp">Room {room.code} ({room.mode === 'coop' ? 'Co-op' : 'Duel'})</span>}
         <div className="shell-stats">
@@ -57,7 +64,7 @@ export default function GameShell({ id, room = null }) {
 
       <div className="stage" ref={stage}>
         <ErrorBoundary>
-          <Suspense fallback={<div className="loading" role="status">Loading {game.title}...</div>}>
+          <Suspense fallback={<Loader block label={`Loading ${game.title}`} />}>
             <Game api={api} />
           </Suspense>
         </ErrorBoundary>

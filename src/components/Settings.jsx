@@ -43,7 +43,7 @@ export default function Settings() {
             </small>
           </span>
           <span className="row nowrap">
-            <a className="btn small" href="#/profile">Profile</a>
+            <a className="btn small" href="/profile">Profile</a>
             {signedIn ? (
               <button className="btn small" onClick={signOut}>Sign out</button>
             ) : firebaseReady ? (

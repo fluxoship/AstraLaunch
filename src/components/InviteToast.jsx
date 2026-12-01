@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext'
 import { inviteLink, MODES, useInvites } from '../context/InviteContext'
 import { cloudMessage } from '../lib/errors'
 
-// Floating prompts for Zyr Strike invites, visible on any page while signed in.
+// Floating prompts for Astra Strike invites, visible on any page while signed in.
 export default function InviteToast() {
   const { cloud } = useApp()
   const { incoming, outgoing, isFresh, join, decline, dismiss } = useInvites()
@@ -25,7 +25,7 @@ export default function InviteToast() {
     <div className="toasts" role="region" aria-label="Game invites" aria-live="polite">
       {pending.map((i) => (
         <div className="toast" key={i.id}>
-          <p><b>{i.fromName}</b> invited you to a Zyr Strike {MODES[i.mode] || 'match'}.</p>
+          <p><b>{i.fromName}</b> invited you to a Astra Strike {MODES[i.mode] || 'match'}.</p>
           <p className="hint">Room <code>{i.room}</code></p>
           <div className="row nowrap">
             <button className="btn small primary" onClick={() => run(() => join(i))}>Join</button>

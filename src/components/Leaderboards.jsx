@@ -87,7 +87,7 @@ export default function Leaderboards() {
           <div className="empty">
             <h2>No scores yet</h2>
             <p>Be the first on the board.</p>
-            {game && <a className="btn primary" href={`#/play/${game.id}`}>Play {game.title}</a>}
+            {game && <a className="btn primary" href={`/play/${game.id}`}>Play {game.title}</a>}
           </div>
         ) : (
           <table className="table">

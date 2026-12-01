@@ -4,6 +4,7 @@ import { firebaseReady } from '../firebase'
 import { submitFeedback } from '../services/db'
 import { cloudMessage } from '../lib/errors'
 import { read, write } from '../lib/storage'
+import { useAchievements } from '../context/AchievementsContext'
 
 const CATEGORIES = [
   ['bug', 'Bug'],
@@ -15,6 +16,7 @@ const COOLDOWN = 30000
 
 export default function Feedback() {
   const { user, profile } = useApp()
+  const { recordFeedback } = useAchievements()
   const [category, setCategory] = useState('bug')
   const [message, setMessage] = useState('')
   const [state, setState] = useState({ kind: '', text: '' })
@@ -31,6 +33,7 @@ export default function Feedback() {
     try {
       await submitFeedback({ category, message: text, uid: user?.uid, username: profile?.username })
       write('feedbackAt', Date.now())
+      recordFeedback()
       setMessage('')
       setState({ kind: 'ok', text: 'Thanks. Your feedback was sent.' })
     } catch (err) {
@@ -71,7 +74,7 @@ export default function Feedback() {
             onChange={(e) => { setMessage(e.target.value.slice(0, MAX)); setState({ kind: '', text: '' }) }}
             rows={7}
             maxLength={MAX}
-            placeholder={category === 'bug' ? 'What happened, which game, and what browser or device?' : 'What would make ZyrLaunch better?'}
+            placeholder={category === 'bug' ? 'What happened, which game, and what browser or device?' : 'What would make AstraLaunch better?'}
           />
           <span className="hint">{message.length} / {MAX}</span>
         </label>

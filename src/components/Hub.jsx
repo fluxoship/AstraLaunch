@@ -3,7 +3,8 @@ import { GAMES } from '../games'
 import { useApp } from '../context/AppContext'
 import { fmtDuration } from '../lib/format'
 import { useSettings } from '../lib/settings'
-import { GameIcon } from './Icons'
+import GameArt from './GameArt'
+import { NavIcon } from './NavIcons'
 
 const KINDS = [
   ['all', 'All'],
@@ -11,11 +12,11 @@ const KINDS = [
 ]
 
 function Cover({ game, playtime, best, showStats }) {
-  const launchHref = game.external ? `#/game/${game.id}` : `#/play/${game.id}`
+  const launchHref = game.external ? `/game/${game.id}` : `/play/${game.id}`
   return (
     <article className="cover">
-      <a className="cover-link" href={`#/game/${game.id}`} aria-label={`${game.title}, ${game.category}. Details`}>
-        <span className="cover-art"><GameIcon id={game.id} size={120} title="" /></span>
+      <a className="cover-link" href={`/game/${game.id}`} aria-label={`${game.title}, ${game.category}. Details`}>
+        <span className="cover-art"><GameArt game={game} /></span>
         <span className="cover-meta">
           <span className="cover-title">{game.title}</span>
           <span className="cover-sub">{game.category}</span>
@@ -27,7 +28,10 @@ function Cover({ game, playtime, best, showStats }) {
           )}
         </span>
       </a>
-      <a className="cover-launch" href={launchHref} aria-label={`Launch ${game.title}`}>Launch Game</a>
+      <a className="cover-launch" href={launchHref} aria-label={`Launch ${game.title}`}>
+        <span className="ico"><NavIcon name="rocket" /></span>
+        Launch
+      </a>
     </article>
   )
 }

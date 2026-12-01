@@ -57,7 +57,7 @@ export default function Profile() {
           <tbody>
             {GAMES.map((g) => (
               <tr key={g.id}>
-                <td><a href={`#/play/${g.id}`}>{g.title}</a></td>
+                <td><a href={`/play/${g.id}`}>{g.title}</a></td>
                 <td>{fmtDuration(progress.playtime[g.id] || 0)}</td>
                 <td>{g.scored ? progress.best[g.id] || 0 : 'n/a'}</td>
               </tr>
