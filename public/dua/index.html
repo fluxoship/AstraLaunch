@@ -28,9 +28,9 @@
             lineDark: '#3A3532',
             softAsh: '#C8C2B8',
             ashMuted: '#888178',
-            moss: '#5D6B52',
-            bronze: '#8C6D46',
-            clay: '#965A48',
+            olive: '#5D6B52',
+            stone: '#8C6D46',
+            plum: '#735464',
             slateTone: '#4B5863'
           }
         }
@@ -136,9 +136,9 @@
     <!-- Minimal top header with natural color swatches and dedication -->
     <header class="w-full max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-lineDark">
       <div class="flex items-center gap-2" aria-hidden="true">
-        <span class="w-2.5 h-2.5 rounded-full bg-moss border border-lineDark"></span>
-        <span class="w-2.5 h-2.5 rounded-full bg-bronze border border-lineDark"></span>
-        <span class="w-2.5 h-2.5 rounded-full bg-clay border border-lineDark"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-olive border border-lineDark"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-stone border border-lineDark"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-plum border border-lineDark"></span>
         <span class="w-2.5 h-2.5 rounded-full bg-slateTone border border-lineDark"></span>
       </div>
       <p class="text-xs text-ashMuted">
@@ -162,7 +162,7 @@
           aria-label="Open Hue Catch game"
         >
           <div class="flex items-center gap-3.5">
-            <span class="w-9 h-9 rounded-lg bg-bronze border border-lineDark shrink-0" aria-hidden="true"></span>
+            <span class="w-9 h-9 rounded-lg bg-stone border border-lineDark shrink-0" aria-hidden="true"></span>
             <div>
               <span class="block text-sm font-medium text-[#E6E0D6]">Hue Catch</span>
               <span class="block text-xs text-ashMuted mt-0.5">Tap swatch to play</span>
@@ -177,10 +177,10 @@
         <!-- Top HUD: Score, Streak, Lives, and Active Catcher Tone -->
         <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 mb-3.5 border-b border-lineDark">
           <div class="flex items-center gap-2.5">
-            <span id="hud-tone-swatch" class="w-4 h-4 rounded bg-moss border border-lineDark shrink-0" aria-hidden="true"></span>
+            <span id="hud-tone-swatch" class="w-4 h-4 rounded bg-olive border border-lineDark shrink-0" aria-hidden="true"></span>
             <div>
               <h1 class="text-sm sm:text-base font-medium text-[#E6E0D6]">Hue Catch</h1>
-              <p id="hud-tone-label" class="text-[11px] text-ashMuted">Catching: Muted Moss</p>
+              <p id="hud-tone-label" class="text-[11px] text-ashMuted">Catching: Muted Olive</p>
             </div>
           </div>
 
@@ -212,7 +212,7 @@
             <button
               id="replay-btn"
               type="button"
-              class="swatch-trigger btn-click-vanish rounded-xl bg-bronze hover:opacity-95 text-[#F2EDE4] text-xs sm:text-sm font-medium px-5 py-2.5 border border-lineDark focus:outline-none focus-visible:ring-2 focus-visible:ring-softAsh"
+              class="swatch-trigger btn-click-vanish rounded-xl bg-stone hover:opacity-95 text-[#F2EDE4] text-xs sm:text-sm font-medium px-5 py-2.5 border border-lineDark focus:outline-none focus-visible:ring-2 focus-visible:ring-softAsh"
             >
               Play again
             </button>
@@ -258,24 +258,24 @@
      * Hue Catch — Dark Palette Reflex Arcade for Dua
      *
      * Gameplay:
-     * - Four understated, natural tones are used: Muted Moss, Dusty Bronze, Warm Clay, and Slate Tone.
+     * - Four understated, natural tones are paired with distinct inner shape cues:
+     *   Muted Olive (circle), Soft Stone (diamond), Dusty Plum (triangle), and Dark Slate (square).
      * - The player moves a catcher bar across the bottom of the dark playfield using Left/Right arrows,
-     *   A/D keys, pointer/touch drag, or clicking/tapping left/right of the bar.
-     * - Catching a block whose color matches the catcher's current tone scores points, builds a streak
-     *   multiplier (up to 4x), and periodically shifts the catcher's target color so the player adapts.
-     * - Catching a mismatched color costs 1 life and resets the streak; letting a matching color slip
-     *   past the bottom also costs 1 life, while letting a mismatched block drift past safely clears it.
-     * - Fall speed and spawn cadence gradually increase as score rises.
+     *   A/D keys, pointer/touch drag, or clicking/tapping on the playfield.
+     * - Catching a block whose tone & shape match the catcher scores points, builds a streak
+     *   multiplier (up to 4x), and shifts the catcher's target every 3 matching catches.
+     * - Catching a mismatched tone costs 1 life and resets the streak; letting a matching tone slip
+     *   past the bottom also costs 1 life, while mismatched blocks drift past safely.
      */
     (function () {
       'use strict';
 
-      // Understated natural palette (no neon, no harsh saturation)
+      // Understated natural dark palette with distinct inner shape markers
       const PALETTE = [
-        { id: 'moss', name: 'Muted Moss', fill: '#5D6B52', stroke: '#7A8B6C', text: '#EAE7E0' },
-        { id: 'bronze', name: 'Dusty Bronze', fill: '#8C6D46', stroke: '#A8865A', text: '#F0ECE4' },
-        { id: 'clay', name: 'Warm Clay', fill: '#965A48', stroke: '#B4725E', text: '#F0ECE4' },
-        { id: 'slate', name: 'Slate Tone', fill: '#4B5863', stroke: '#667684', text: '#EAE7E0' }
+        { id: 'olive', name: 'Muted Olive', shape: 'circle', fill: '#5D6B52', stroke: '#7D8E6F', marker: '#E5E1D8' },
+        { id: 'stone', name: 'Soft Stone', shape: 'diamond', fill: '#8C6D46', stroke: '#AC8B60', marker: '#EFECE6' },
+        { id: 'plum', name: 'Dusty Plum', shape: 'triangle', fill: '#735464', stroke: '#937082', marker: '#ECE7EA' },
+        { id: 'slate', name: 'Dark Slate', shape: 'square', fill: '#4B5863', stroke: '#687886', marker: '#E2E6E9' }
       ];
 
       // DOM references
@@ -335,8 +335,8 @@
        */
       function readBestScore() {
         try {
-          const saved = window.localStorage.getItem('hue_catch_dua_best');
-          const parsed = Number.parseInt(saved || '0', 10);
+          const raw = window.localStorage.getItem('hue_catch_dua_best');
+          const parsed = Number.parseInt(raw || '0', 10);
           return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
         } catch (_err) {
           return 0;
@@ -528,6 +528,288 @@
       }
 
       /**
+       * Handles catching a falling block with the catcher bar.
+       */
+      function handleCatch(block) {
+        if (block.toneIndex === game.targetIndex) {
+          game.streak += 1;
+          game.catchesSinceTargetShift += 1;
+          const points = 10 * getMultiplier();
+          game.score += points;
+          addPopup(block.x, height - 42, `+${points}`, '#C8C2B8');
+
+          if (game.score > game.bestScore) {
+            game.bestScore = game.score;
+            writeBestScore(game.bestScore);
+          }
+
+          // Shift target tone every 3 matching catches for variety
+          if (game.catchesSinceTargetShift >= 3) {
+            shiftTargetColor();
+          }
+          syncHud();
+        } else {
+          // Catching a non-matching tone resets streak and costs 1 life
+          game.streak = 0;
+          game.lives = Math.max(0, game.lives - 1);
+          addPopup(block.x, height - 42, 'Mismatch (-1)', '#A97C73');
+          syncHud();
+          if (game.lives <= 0) {
+            triggerGameOver();
+          }
+        }
+      }
+
+      /**
+       * Handles a block reaching the bottom of the playfield without being caught.
+       */
+      function handleMiss(block) {
+        if (block.toneIndex === game.targetIndex) {
+          game.streak = 0;
+          game.lives = Math.max(0, game.lives - 1);
+          addPopup(block.x, height - 22, 'Missed (-1)', '#A97C73');
+          syncHud();
+          if (game.lives <= 0) {
+            triggerGameOver();
+          }
+        }
+      }
+
+      /**
+       * Advances movement, spawning, collisions, and floating popups by dt seconds.
+       */
+      function updateSimulation(dt) {
+        const clampedDt = Math.min(dt, 0.05);
+        const halfCatcher = game.catcherWidth / 2;
+        const minX = halfCatcher + 6;
+        const maxX = Math.max(minX, width - halfCatcher - 6);
+
+        // Move catcher via keyboard or active pointer target
+        let moveDir = 0;
+        if (game.keys.left) moveDir -= 1;
+        if (game.keys.right) moveDir += 1;
+
+        if (moveDir !== 0) {
+          game.pointerActive = false;
+          game.catcherX += moveDir * game.catcherSpeed * clampedDt;
+        } else if (game.pointerActive && typeof game.pointerTargetX === 'number') {
+          const delta = game.pointerTargetX - game.catcherX;
+          const step = Math.sign(delta) * Math.min(Math.abs(delta), game.catcherSpeed * 1.45 * clampedDt);
+          game.catcherX += step;
+        }
+
+        game.catcherX = Math.max(minX, Math.min(maxX, game.catcherX));
+
+        // Spawn blocks at an interval that tightens gradually as score increases
+        game.spawnTimer -= clampedDt;
+        if (game.spawnTimer <= 0) {
+          spawnBlock();
+          const paceReduction = Math.min(0.55, game.score * 0.0012);
+          game.spawnTimer = Math.max(0.55, 1.15 - paceReduction + Math.random() * 0.25);
+        }
+
+        const catcherTop = height - 28 - game.catcherHeight;
+        const catcherBottom = catcherTop + game.catcherHeight;
+        const catcherLeft = game.catcherX - halfCatcher;
+        const catcherRight = game.catcherX + halfCatcher;
+
+        // Update falling blocks and check catcher collision
+        for (let i = game.blocks.length - 1; i >= 0; i -= 1) {
+          const b = game.blocks[i];
+          b.y += b.speed * clampedDt;
+
+          const halfSize = b.size / 2;
+          const blockLeft = b.x - halfSize;
+          const blockRight = b.x + halfSize;
+          const blockTop = b.y - halfSize;
+          const blockBottom = b.y + halfSize;
+
+          const overlapsX = blockRight >= catcherLeft && blockLeft <= catcherRight;
+          const overlapsY = blockBottom >= catcherTop && blockTop <= catcherBottom;
+
+          if (overlapsX && overlapsY && b.speed > 0) {
+            game.blocks.splice(i, 1);
+            handleCatch(b);
+            if (!game.running) break;
+            continue;
+          }
+
+          if (blockTop > height + 8) {
+            game.blocks.splice(i, 1);
+            handleMiss(b);
+            if (!game.running) break;
+          }
+        }
+
+        // Update floating feedback popups
+        for (let i = game.popups.length - 1; i >= 0; i -= 1) {
+          const p = game.popups[i];
+          p.y += p.vy * clampedDt;
+          p.alpha -= clampedDt * 1.15;
+          if (p.alpha <= 0) {
+            game.popups.splice(i, 1);
+          }
+        }
+      }
+
+      /**
+       * Draws a single inner shape cue centered at (cx, cy).
+       */
+      function drawInnerShape(shape, cx, cy, radius, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+
+        if (shape === 'circle') {
+          ctx.arc(cx, cy, radius * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (shape === 'diamond') {
+          ctx.moveTo(cx, cy - radius * 0.9);
+          ctx.lineTo(cx + radius * 0.9, cy);
+          ctx.lineTo(cx, cy + radius * 0.9);
+          ctx.lineTo(cx - radius * 0.9, cy);
+          ctx.closePath();
+          ctx.fill();
+        } else if (shape === 'triangle') {
+          ctx.moveTo(cx, cy - radius * 0.88);
+          ctx.lineTo(cx + radius * 0.86, cy + radius * 0.72);
+          ctx.lineTo(cx - radius * 0.86, cy + radius * 0.72);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          const half = radius * 0.72;
+          ctx.rect(cx - half, cy - half, half * 2, half * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      /**
+       * Draws a rounded rectangle path.
+       */
+      function drawRoundedRect(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      /**
+       * Renders the dark playfield, falling blocks, catcher bar, and popups.
+       */
+      function renderScene() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Subtle horizontal guide lines for depth without vibrancy
+        ctx.save();
+        ctx.strokeStyle = 'rgba(200, 194, 184, 0.04)';
+        ctx.lineWidth = 1;
+        const rowStep = 64;
+        for (let y = rowStep; y < height - 36; y += rowStep) {
+          ctx.beginPath();
+          ctx.moveTo(12, y);
+          ctx.lineTo(width - 12, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Draw falling blocks
+        game.blocks.forEach((b) => {
+          const tone = PALETTE[b.toneIndex] || PALETTE[0];
+          const half = b.size / 2;
+          const x = b.x - half;
+          const y = b.y - half;
+
+          ctx.save();
+          ctx.fillStyle = tone.fill;
+          ctx.strokeStyle = tone.stroke;
+          ctx.lineWidth = 1.5;
+          drawRoundedRect(x, y, b.size, b.size, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          drawInnerShape(tone.shape, b.x, b.y, b.size * 0.22, tone.marker);
+        });
+
+        // Draw catcher bar matching current target tone
+        const activeTone = PALETTE[game.targetIndex] || PALETTE[0];
+        const catcherX = game.catcherX - game.catcherWidth / 2;
+        const catcherY = height - 28 - game.catcherHeight;
+
+        ctx.save();
+        ctx.fillStyle = activeTone.fill;
+        ctx.strokeStyle = '#D8D2C7';
+        ctx.lineWidth = 1.5;
+        drawRoundedRect(catcherX, catcherY, game.catcherWidth, game.catcherHeight, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        drawInnerShape(
+          activeTone.shape,
+          game.catcherX,
+          catcherY + game.catcherHeight / 2,
+          6.5,
+          activeTone.marker
+        );
+
+        // Draw floating status popups
+        game.popups.forEach((p) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
+          ctx.font = '500 12px Inter, system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = p.color;
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        });
+
+        // Draw paused state indicator
+        if (game.paused && game.running && !game.gameOver) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(19, 16, 14, 0.72)';
+          ctx.fillRect(0, 0, width, height);
+          ctx.font = '500 15px Inter, system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#E6E0D6';
+          ctx.fillText('Paused', width / 2, height / 2);
+          ctx.restore();
+        }
+      }
+
+      /**
+       * Main requestAnimationFrame loop driving simulation and rendering.
+       */
+      function loop(now) {
+        if (!game.running || game.paused || game.gameOver) {
+          renderScene();
+          return;
+        }
+
+        const dt = (now - game.lastFrameTime) / 1000;
+        game.lastFrameTime = now;
+
+        updateSimulation(dt);
+        renderScene();
+
+        if (game.running && !game.paused && !game.gameOver) {
+          game.rafId = window.requestAnimationFrame(loop);
+        }
+      }
+
+      /**
        * Plays a subtle press/ripple animation on a button and smoothly hides it after clicking.
        */
       function triggerButtonVanish(btn, event, afterHide) {
@@ -578,8 +860,10 @@
           void dom.gameView.offsetWidth;
           dom.gameView.classList.remove('opacity-0', 'translate-y-2');
 
-          resizeCanvas();
-          startNewGame();
+          window.requestAnimationFrame(() => {
+            resizeCanvas();
+            startNewGame();
+          });
         }, 160);
       }
 
@@ -621,7 +905,33 @@
         const relX = clientX - rect.left;
         game.pointerTargetX = Math.max(0, Math.min(width, relX));
       }
-      // Button listeners with click animation + vanish behavior
+
+      dom.canvas.addEventListener('pointerdown', (e) => {
+        if (!game.running || game.paused || game.gameOver) return;
+        game.pointerActive = true;
+        updatePointerX(e.clientX);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!game.pointerActive) return;
+        updatePointerX(e.clientX);
+      });
+
+      window.addEventListener('pointerup', () => {
+        game.pointerActive = false;
+      });
+
+      window.addEventListener('pointercancel', () => {
+        game.pointerActive = false;
+      });
+
+      window.addEventListener('resize', () => {
+        if (!dom.gameView.classList.contains('hidden')) {
+          resizeCanvas();
+          renderScene();
+        }
+      });
+
       dom.openGameBtn.addEventListener('click', (e) => {
         triggerButtonVanish(dom.openGameBtn, e, () => {
           openGame();
