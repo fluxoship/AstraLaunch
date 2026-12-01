@@ -59,7 +59,7 @@ export default function TacticalShooter({ api }) {
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
     } catch {
-      setNote('WebGL is not available in this browser, so Zyr Strike cannot run here.')
+      setNote('WebGL is not available in this browser, so Astra Strike cannot run here.')
       return undefined
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
@@ -553,13 +553,13 @@ export default function TacticalShooter({ api }) {
             <h3>Paused</h3>
           ) : (
             <>
-              <h3>Zyr Strike</h3>
+              <h3>Astra Strike</h3>
               <p>Bots flood the arena in waves. Clear a wave to heal and reload.</p>
             </>
           )}
           {note && <p className="hint bad">{note}</p>}
           {noPointer ? (
-            <p className="hint bad">Zyr Strike needs a mouse and keyboard. Open it on a desktop or laptop.</p>
+            <p className="hint bad">Astra Strike needs a mouse and keyboard. Open it on a desktop or laptop.</p>
           ) : (
             <button className="btn primary" onClick={() => (phase === 'paused' ? ctl.current.resume() : ctl.current.start())}>
               {phase === 'paused' ? 'Resume' : phase === 'over' ? 'Deploy again' : 'Deploy'}

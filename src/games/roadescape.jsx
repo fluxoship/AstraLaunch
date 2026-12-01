@@ -215,7 +215,7 @@ export default function RoadEscape({ api }) {
         ctx.fillRect(WIDTH - 70, 0, 4, HEIGHT)
 
         // Lane markings (dashed lines)
-        ctx.strokeStyle = '#39ff14'
+        ctx.strokeStyle = '#00d4ff'
         ctx.lineWidth = 4
         ctx.setLineDash([20, 20])
         ctx.lineDashOffset = -g.roadOffset
@@ -229,7 +229,7 @@ export default function RoadEscape({ api }) {
 
         // Draw particles
         g.particles.forEach((p) => {
-          ctx.fillStyle = boosting ? '#39ff14' : '#ffaa00'
+          ctx.fillStyle = boosting ? '#00d4ff' : '#ffaa00'
           ctx.fillRect(p.x, p.y, 3, 3)
         })
 
@@ -244,7 +244,7 @@ export default function RoadEscape({ api }) {
             ctx.fillStyle = Math.floor(Date.now() / 150) % 2 === 0 ? '#3b82f6' : '#ef4444'
             ctx.fillRect(-6, -6, 12, 12)
           } else if (o.type === 'nitro') {
-            ctx.fillStyle = '#39ff14'
+            ctx.fillStyle = '#00d4ff'
             ctx.beginPath()
             ctx.arc(0, 0, 16, 0, Math.PI * 2)
             ctx.fill()
@@ -274,7 +274,7 @@ export default function RoadEscape({ api }) {
         // Headlights glow if boosting
         if (boosting) {
           ctx.shadowBlur = 20
-          ctx.shadowColor = '#39ff14'
+          ctx.shadowColor = '#00d4ff'
         }
         ctx.fillStyle = '#ef4444'
         ctx.fillRect(-18, -28, 36, 56)
@@ -284,7 +284,7 @@ export default function RoadEscape({ api }) {
         // Roof & stripes
         ctx.fillStyle = '#b91c1c'
         ctx.fillRect(-12, -6, 24, 22)
-        ctx.fillStyle = '#39ff14'
+        ctx.fillStyle = '#00d4ff'
         ctx.fillRect(-3, -24, 6, 48)
         ctx.restore()
 

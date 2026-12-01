@@ -152,7 +152,7 @@ export default function SlopeRush({ api }) {
           } else {
             ctx.fillStyle = '#ef4444'
             ctx.fillRect(ox - w / 2, oy - h / 2, w, h)
-            ctx.fillStyle = '#39ff14'
+            ctx.fillStyle = '#00d4ff'
             ctx.fillRect(ox - w / 3, oy - h / 4, w / 1.5, h / 2)
           }
         })
@@ -163,8 +163,8 @@ export default function SlopeRush({ api }) {
 
         ctx.save()
         ctx.shadowBlur = 20
-        ctx.shadowColor = '#39ff14'
-        ctx.fillStyle = '#39ff14'
+        ctx.shadowColor = '#00d4ff'
+        ctx.fillStyle = '#00d4ff'
         ctx.beginPath()
         ctx.arc(playerScreenX, playerScreenY, 14, 0, Math.PI * 2)
         ctx.fill()
