@@ -1,21 +1,21 @@
-const CACHE_NAME = "astralaunch-v2";
+const CACHE_NAME = 'astralaunch-v2'
 const CORE_ASSETS = [
-  "/",
-  "/index.html",
-  "/site.webmanifest",
-  "/favicon.svg",
-  "/icon-192.png",
-  "/icon-512.png"
-];
+  '/',
+  '/index.html',
+  '/site.webmanifest',
+  '/favicon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+]
 
-self.addEventListener("install", (event) => {
+self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
-  );
-  self.skipWaiting();
-});
+  )
+  self.skipWaiting()
+})
 
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
@@ -24,20 +24,20 @@ self.addEventListener("activate", (event) => {
           .map((key) => caches.delete(key))
       )
     )
-  );
-  self.clients.claim();
-});
+  )
+  self.clients.claim()
+})
 
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return
+  const url = new URL(event.request.url)
+  if (url.origin !== self.location.origin) return
 
-  if (event.request.mode === "navigate") {
+  if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match("/index.html"))
-    );
-    return;
+      fetch(event.request).catch(() => caches.match('/index.html'))
+    )
+    return
   }
 
   event.respondWith(
@@ -45,12 +45,12 @@ self.addEventListener("fetch", (event) => {
       (cached) =>
         cached ||
         fetch(event.request).then((response) => {
-          if (response.ok && response.type === "basic") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          if (response.ok && response.type === 'basic') {
+            const copy = response.clone()
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy))
           }
-          return response;
+          return response
         })
     )
-  );
-});
+  )
+})
