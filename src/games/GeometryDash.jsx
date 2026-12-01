@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-const WIDTH = 640
-const HEIGHT = 360
-const GROUND_Y = 285
-const CUBE_SIZE = 28
+const LOGICAL_W = 800
+const LOGICAL_H = 420
+const GROUND_Y = 335
+const CUBE_SIZE = 32
 
 let actx = null
 function sfx(freq, dur, type = 'square', vol = 0.03) {
@@ -40,11 +40,10 @@ export default function GeometryDash({ api }) {
     rot: 0,
     grounded: true,
     jumpHeld: false,
-    speed: 310,
+    speed: 350,
     dist: 0,
     obstacles: [],
     particles: [],
-    nextSpawnX: WIDTH + 120,
     scrollX: 0,
     beatTimer: 0,
     beatStep: 0,
@@ -56,37 +55,32 @@ export default function GeometryDash({ api }) {
     const pattern = Math.floor(Math.random() * 5)
     const items = []
     if (pattern === 0) {
-      // Single spike
-      items.push({ kind: 'spike', x: startX, y: GROUND_Y, w: 26, h: 28 })
-      return { items, nextX: startX + 230 + Math.random() * 70 }
+      items.push({ kind: 'spike', x: startX, y: GROUND_Y, w: 30, h: 32 })
+      return { items, nextX: startX + 275 + Math.random() * 85 }
     }
     if (pattern === 1) {
-      // Double spike hop
-      items.push({ kind: 'spike', x: startX, y: GROUND_Y, w: 24, h: 26 })
-      items.push({ kind: 'spike', x: startX + 26, y: GROUND_Y, w: 24, h: 26 })
-      return { items, nextX: startX + 265 + Math.random() * 80 }
+      items.push({ kind: 'spike', x: startX, y: GROUND_Y, w: 28, h: 30 })
+      items.push({ kind: 'spike', x: startX + 30, y: GROUND_Y, w: 28, h: 30 })
+      return { items, nextX: startX + 315 + Math.random() * 90 }
     }
     if (pattern === 2) {
-      // Block platform with spike after
-      items.push({ kind: 'block', x: startX, y: GROUND_Y - 34, w: 72, h: 34 })
-      items.push({ kind: 'spike', x: startX + 125, y: GROUND_Y, w: 26, h: 28 })
-      return { items, nextX: startX + 280 + Math.random() * 70 }
+      items.push({ kind: 'block', x: startX, y: GROUND_Y - 40, w: 86, h: 40 })
+      items.push({ kind: 'spike', x: startX + 150, y: GROUND_Y, w: 30, h: 32 })
+      return { items, nextX: startX + 335 + Math.random() * 85 }
     }
     if (pattern === 3) {
-      // Cyan jump pad over a tall spike
-      items.push({ kind: 'pad', x: startX, y: GROUND_Y - 8, w: 30, h: 8 })
-      items.push({ kind: 'spike', x: startX + 115, y: GROUND_Y, w: 28, h: 36 })
-      return { items, nextX: startX + 290 + Math.random() * 75 }
+      items.push({ kind: 'pad', x: startX, y: GROUND_Y - 10, w: 36, h: 10 })
+      items.push({ kind: 'spike', x: startX + 140, y: GROUND_Y, w: 32, h: 42 })
+      return { items, nextX: startX + 345 + Math.random() * 85 }
     }
-    // Stepped blocks
-    items.push({ kind: 'block', x: startX, y: GROUND_Y - 30, w: 60, h: 30 })
-    items.push({ kind: 'block', x: startX + 110, y: GROUND_Y - 58, w: 64, h: 58 })
-    return { items, nextX: startX + 310 + Math.random() * 80 }
+    items.push({ kind: 'block', x: startX, y: GROUND_Y - 36, w: 72, h: 36 })
+    items.push({ kind: 'block', x: startX + 130, y: GROUND_Y - 68, w: 76, h: 68 })
+    return { items, nextX: startX + 370 + Math.random() * 90 }
   }
 
   const freshState = () => {
     const obstacles = []
-    let cursor = WIDTH + 160
+    let cursor = LOGICAL_W + 180
     for (let i = 0; i < 6; i++) {
       const built = makePattern(cursor)
       obstacles.push(...built.items)
@@ -98,11 +92,10 @@ export default function GeometryDash({ api }) {
       rot: 0,
       grounded: true,
       jumpHeld: false,
-      speed: 310,
+      speed: 350,
       dist: 0,
       obstacles,
       particles: [],
-      nextSpawnX: cursor,
       scrollX: 0,
       beatTimer: 0,
       beatStep: 0,
@@ -133,16 +126,29 @@ export default function GeometryDash({ api }) {
   const performJump = useCallback((boostLaunch = false) => {
     const g = stateRef.current
     if (boostLaunch) {
-      g.vy = -590
+      g.vy = -650
       g.grounded = false
       sfx(520, 0.12, 'triangle', 0.035)
       return
     }
     if (g.grounded) {
-      g.vy = -445
+      g.vy = -490
       g.grounded = false
       sfx(340, 0.08, 'square', 0.025)
     }
+  }, [])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return undefined
+    const syncDpr = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.round(LOGICAL_W * dpr)
+      canvas.height = Math.round(LOGICAL_H * dpr)
+    }
+    syncDpr()
+    window.addEventListener('resize', syncDpr)
+    return () => window.removeEventListener('resize', syncDpr)
   }, [])
 
   useEffect(() => {
@@ -154,9 +160,9 @@ export default function GeometryDash({ api }) {
     const crash = (g, cubeX) => {
       alive = false
       sfx(130, 0.24, 'sawtooth', 0.045)
-      for (let i = 0; i < 20; i++) {
-        const ang = (Math.PI * 2 * i) / 20
-        const spd = 70 + Math.random() * 180
+      for (let i = 0; i < 22; i++) {
+        const ang = (Math.PI * 2 * i) / 22
+        const spd = 80 + Math.random() * 200
         g.particles.push({
           x: cubeX + CUBE_SIZE / 2,
           y: g.y + CUBE_SIZE / 2,
@@ -187,10 +193,10 @@ export default function GeometryDash({ api }) {
       last = now
 
       const g = stateRef.current
-      const ctx = canvasRef.current?.getContext('2d')
-      const cubeX = 115
+      const canvas = canvasRef.current
+      const ctx = canvas?.getContext('2d')
+      const cubeX = 145
 
-      // Subtle rhythm pulse
       g.beatTimer += dt
       const beatInterval = 0.46
       if (g.beatTimer >= beatInterval) {
@@ -201,30 +207,27 @@ export default function GeometryDash({ api }) {
       }
       g.pulse = Math.max(0, g.pulse - dt * 3.5)
 
-      g.speed = Math.min(480, 310 + Math.floor(g.dist / 250) * 16)
+      g.speed = Math.min(540, 350 + Math.floor(g.dist / 250) * 18)
       const dx = g.speed * dt
       g.dist += dx * 0.06
-      g.scrollX = (g.scrollX + dx) % 48
+      g.scrollX = (g.scrollX + dx) % 56
 
-      // Auto-hop when holding jump on ground
       if (g.jumpHeld && g.grounded) {
         performJump(false)
       }
 
       const prevBottom = g.y + CUBE_SIZE
-      g.vy += 1420 * dt
+      g.vy += 1560 * dt
       g.y += g.vy * dt
       g.grounded = false
 
-      // Spawn ahead
       let maxRight = g.obstacles.reduce((m, o) => Math.max(m, o.x + o.w), 0)
-      while (maxRight < WIDTH + 520) {
-        const built = makePattern(Math.max(WIDTH + 120, maxRight + 170))
+      while (maxRight < LOGICAL_W + 600) {
+        const built = makePattern(Math.max(LOGICAL_W + 150, maxRight + 195))
         g.obstacles.push(...built.items)
         maxRight = built.nextX
       }
 
-      // Update & collide with obstacles
       const pad = 5
       const cLeft = cubeX + pad
       const cRight = cubeX + CUBE_SIZE - pad
@@ -236,15 +239,14 @@ export default function GeometryDash({ api }) {
         o.x -= dx
 
         if (o.kind === 'pad') {
-          const hitPad = cRight > o.x && cLeft < o.x + o.w && cBottom > o.y && cTop < o.y + o.h
-          if (hitPad) {
+          if (cRight > o.x && cLeft < o.x + o.w && cBottom > o.y && cTop < o.y + o.h) {
             performJump(true)
             g.obstacles.splice(i, 1)
             continue
           }
         } else if (o.kind === 'block') {
           const overlapX = cRight > o.x + 2 && cLeft < o.x + o.w - 2
-          const landedOnTop = overlapX && g.vy >= 0 && prevBottom <= o.y + 10 && g.y + CUBE_SIZE >= o.y
+          const landedOnTop = overlapX && g.vy >= 0 && prevBottom <= o.y + 11 && g.y + CUBE_SIZE >= o.y
           if (landedOnTop) {
             g.y = o.y - CUBE_SIZE
             g.vy = 0
@@ -254,22 +256,20 @@ export default function GeometryDash({ api }) {
             return
           }
         } else if (o.kind === 'spike') {
-          // Forgiving triangular hitbox
           const sLeft = o.x + 6
           const sRight = o.x + o.w - 6
-          const sTop = o.y - o.h + 7
+          const sTop = o.y - o.h + 8
           if (cRight > sLeft && cLeft < sRight && cBottom > sTop && cTop < o.y) {
             crash(g, cubeX)
             return
           }
         }
 
-        if (o.x + o.w < -80) {
+        if (o.x + o.w < -90) {
           g.obstacles.splice(i, 1)
         }
       }
 
-      // Ground plane
       if (g.y >= GROUND_Y - CUBE_SIZE) {
         g.y = GROUND_Y - CUBE_SIZE
         g.vy = 0
@@ -280,52 +280,54 @@ export default function GeometryDash({ api }) {
         const nearestRight = Math.round(g.rot / (Math.PI / 2)) * (Math.PI / 2)
         g.rot += (nearestRight - g.rot) * Math.min(1, dt * 18)
       } else {
-        g.rot += 6.2 * dt
+        g.rot += 6.4 * dt
       }
 
       for (let i = g.particles.length - 1; i >= 0; i--) {
         const p = g.particles[i]
         p.x += p.vx * dt
         p.y += p.vy * dt
-        p.vy += 420 * dt
+        p.vy += 460 * dt
         p.life -= dt
         if (p.life <= 0) g.particles.splice(i, 1)
       }
 
-      if (ctx) {
-        const bg = ctx.createLinearGradient(0, 0, 0, HEIGHT)
+      if (ctx && canvas) {
+        const sx = canvas.width / LOGICAL_W
+        const sy = canvas.height / LOGICAL_H
+        ctx.save()
+        ctx.scale(sx, sy)
+
+        const bg = ctx.createLinearGradient(0, 0, 0, LOGICAL_H)
         bg.addColorStop(0, '#04070e')
         bg.addColorStop(1, '#0b1528')
         ctx.fillStyle = bg
-        ctx.fillRect(0, 0, WIDTH, HEIGHT)
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H)
 
-        // Subtle background grid
-        ctx.strokeStyle = `rgba(0, 212, 255, ${0.06 + g.pulse * 0.06})`
+        ctx.strokeStyle = `rgba(0, 212, 255, ${0.07 + g.pulse * 0.06})`
         ctx.lineWidth = 1
-        for (let gx = -g.scrollX * 0.5; gx < WIDTH; gx += 48) {
+        for (let gx = -g.scrollX * 0.5; gx < LOGICAL_W; gx += 56) {
           ctx.beginPath()
           ctx.moveTo(gx, 0)
           ctx.lineTo(gx, GROUND_Y)
           ctx.stroke()
         }
-        for (let gy = 48; gy < GROUND_Y; gy += 48) {
+        for (let gy = 56; gy < GROUND_Y; gy += 56) {
           ctx.beginPath()
           ctx.moveTo(0, gy)
-          ctx.lineTo(WIDTH, gy)
+          ctx.lineTo(LOGICAL_W, gy)
           ctx.stroke()
         }
 
-        // Ground deck & neon horizon line
         ctx.fillStyle = '#070c17'
-        ctx.fillRect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y)
+        ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y)
         ctx.strokeStyle = '#00d4ff'
         ctx.lineWidth = 2.5
         ctx.beginPath()
         ctx.moveTo(0, GROUND_Y)
-        ctx.lineTo(WIDTH, GROUND_Y)
+        ctx.lineTo(LOGICAL_W, GROUND_Y)
         ctx.stroke()
 
-        // Obstacles
         g.obstacles.forEach((o) => {
           if (o.kind === 'pad') {
             ctx.save()
@@ -358,7 +360,6 @@ export default function GeometryDash({ api }) {
           }
         })
 
-        // Player cube
         ctx.save()
         ctx.translate(cubeX + CUBE_SIZE / 2, g.y + CUBE_SIZE / 2)
         ctx.rotate(g.rot)
@@ -371,16 +372,16 @@ export default function GeometryDash({ api }) {
         ctx.strokeRect(-CUBE_SIZE / 2, -CUBE_SIZE / 2, CUBE_SIZE, CUBE_SIZE)
         ctx.shadowBlur = 0
         ctx.fillStyle = '#e0f2fe'
-        ctx.fillRect(-6, -6, 12, 12)
+        ctx.fillRect(-7, -7, 14, 14)
         ctx.restore()
 
-        // Particles
         g.particles.forEach((p) => {
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife)
           ctx.fillStyle = p.color
-          ctx.fillRect(p.x - 3, p.y - 3, 6, 6)
+          ctx.fillRect(p.x - 3.5, p.y - 3.5, 7, 7)
         })
         ctx.globalAlpha = 1
+        ctx.restore()
       }
 
       g.hudTimer += dt
@@ -443,8 +444,6 @@ export default function GeometryDash({ api }) {
       <div className="canvas-wrap">
         <canvas
           ref={canvasRef}
-          width={WIDTH}
-          height={HEIGHT}
           aria-label="Geometry Dash game board"
           onPointerDown={() => {
             if (status === 'running') {
@@ -455,7 +454,7 @@ export default function GeometryDash({ api }) {
           onPointerUp={() => {
             stateRef.current.jumpHeld = false
           }}
-          style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 6, border: '1px solid var(--line)' }}
+          style={{ width: '100%', aspectRatio: `${LOGICAL_W} / ${LOGICAL_H}`, height: 'auto', display: 'block', borderRadius: 6, border: '1px solid var(--line)' }}
         />
         {status !== 'running' && (
           <div className="overlay">
