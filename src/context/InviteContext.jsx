@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useApp } from './AppContext'
+import { navigate } from '../lib/router'
 import { cloudMessage } from '../lib/errors'
 import { removeInvite, respondInvite, sendInvite, subscribeInvites } from '../services/db'
 
@@ -8,7 +9,7 @@ export const INVITE_TTL = 15 * 60 * 1000 // pending invites stop being joinable 
 
 // role: 'host' for the sender, 'guest' for the player who accepted.
 export const inviteLink = (inv, role) =>
-  `#/play/${inv.game || 'zyr-strike'}?room=${inv.room}&mode=${inv.mode}&role=${role}`
+  `/play/${inv.game || 'astra-strike'}?room=${inv.room}&mode=${inv.mode}&role=${role}`
 
 const ms = (ts) => (ts?.toMillis ? ts.toMillis() : typeof ts === 'number' ? ts : Date.now())
 
@@ -65,7 +66,7 @@ export function InviteProvider({ children }) {
       invite: (me, friendship, mode) => sendInvite(me, friendship, mode),
       join: async (inv) => {
         await respondInvite(inv.id, 'accepted')
-        window.location.hash = inviteLink(inv, 'guest')
+        navigate(inviteLink(inv, 'guest'))
       },
       decline: (inv) => respondInvite(inv.id, 'declined'),
       dismiss: (inv) => removeInvite(inv.id),

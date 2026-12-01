@@ -153,6 +153,13 @@ export function AppProvider({ children }) {
   const finishHydrate = useCallback(async (u, prof) => {
     const cloud = await svc.getCloudProgress(u.uid)
     const guest = progressRef.current // still the guest's progress at this point
+    if (cloud.migrated) {
+      // Data saved under a renamed game id (Zyr Strike -> Astra Strike): rewrite it and
+      // republish the personal best under the new leaderboard.
+      dirty.current = true
+      const s = cloud.best['astra-strike'] || 0
+      if (s > 0) svc.submitScore(u.uid, prof.username, 'astra-strike', s).catch(() => {})
+    }
     let merged = cloud
     if (hasData(guest)) {
       merged = mergeProgress(cloud, guest)
