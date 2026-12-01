@@ -5,6 +5,7 @@ import { lazy } from 'react'
 export const GAMES = [
   {
     id: 'minecraft',
+    art: '/games/minecraft.webp',
     title: 'Minecraft',
     kind: 'game',
     external: true,
@@ -27,8 +28,9 @@ export const GAMES = [
     needsMouse: true,
   },
   {
-    id: 'zyr-strike',
-    title: 'Zyr Strike',
+    id: 'astra-strike',
+    art: '/games/astra-strike.webp',
+    title: 'Astra Strike',
     kind: 'game',
     scored: true,
     pvp: true,
@@ -36,7 +38,7 @@ export const GAMES = [
     tags: ['3D', 'shooter', 'action'],
     blurb: 'First-person tactical shooter. Hold the arena against waves of bots.',
     description:
-      'Bots flood a neon-lit arena in escalating waves. Use cover, aim for the head, and manage your magazine. Clearing a wave heals you and refills ammo.',
+      'Bots flood a lit arena in escalating waves. Use cover, aim for the head, and manage your magazine. Clearing a wave heals you and refills ammo.',
     scoreLabel: 'points',
     controls: [
       ['W A S D', 'Move'],
@@ -51,6 +53,7 @@ export const GAMES = [
   },
   {
     id: 'road-escape',
+    art: '/games/road-escape.webp',
     title: 'Road Escape',
     kind: 'game',
     scored: true,
@@ -69,6 +72,7 @@ export const GAMES = [
   },
   {
     id: 'drift-hunters',
+    art: '/games/drift-hunters.webp',
     title: 'Drift Hunters',
     kind: 'game',
     scored: true,
@@ -93,6 +97,7 @@ export const GAMES = [
   },
   {
     id: 'slope-rush',
+    art: '/games/slope-rush.webp',
     title: 'Slope Rush',
     kind: 'game',
     scored: true,
@@ -111,6 +116,7 @@ export const GAMES = [
   },
   {
     id: 'neon-snake',
+    art: '/games/neon-snake.webp',
     title: 'Neon Snake',
     kind: 'game',
     scored: true,
@@ -128,6 +134,7 @@ export const GAMES = [
   },
   {
     id: 'reflex-test',
+    art: '/games/reflex-test.webp',
     title: 'Reflex Test',
     kind: 'game',
     scored: true,
