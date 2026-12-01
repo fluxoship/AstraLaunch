@@ -25,7 +25,6 @@ export const GAMES = [
       ['E', 'Inventory'],
       ['Esc', 'Pause menu, Open to LAN'],
     ],
-    needsMouse: true,
   },
   {
     id: 'astra-strike',
