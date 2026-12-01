@@ -51,6 +51,24 @@ export const GAMES = [
     Component: lazy(() => import('./TacticalShooter.jsx')),
   },
   {
+    id: 'flappy-bird',
+    art: '/games/flappy-bird.webp',
+    title: 'Flappy Bird',
+    kind: 'game',
+    scored: true,
+    category: 'Arcade',
+    tags: ['arcade', 'reflex', 'fast'],
+    blurb: 'Flap through tight neon gates and beat your high score.',
+    description:
+      'Tap or press Space to keep altitude and thread through narrow openings as speed picks up.',
+    scoreLabel: 'points',
+    controls: [
+      ['Space, W, Up or Click', 'Flap'],
+      ['P', 'Pause'],
+    ],
+    Component: lazy(() => import('./FlappyBird.jsx')),
+  },
+  {
     id: 'geometry-dash',
     art: '/games/geometry-dash.webp',
     title: 'Geometry Dash',
