@@ -51,6 +51,24 @@ export const GAMES = [
     Component: lazy(() => import('./TacticalShooter.jsx')),
   },
   {
+    id: 'geometry-dash',
+    art: '/games/geometry-dash.webp',
+    title: 'Geometry Dash',
+    kind: 'game',
+    scored: true,
+    category: 'Platformer',
+    tags: ['rhythm', 'platformer', 'arcade', 'fast'],
+    blurb: 'Leap spikes, ride blocks, and hit cyan jump pads in a fast-paced rhythm run.',
+    description:
+      'Time your jumps over spikes, land on neon blocks, hit cyan boost pads for big leaps, and survive escalating speeds.',
+    scoreLabel: 'points',
+    controls: [
+      ['Space, W, Up or Click', 'Jump (hold to auto-hop)'],
+      ['P', 'Pause'],
+    ],
+    Component: lazy(() => import('./GeometryDash.jsx')),
+  },
+  {
     id: 'road-escape',
     art: '/games/road-escape.webp',
     title: 'Road Escape',
