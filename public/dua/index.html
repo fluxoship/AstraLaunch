@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Viewport configuration for responsive layout across mobile, tablet, and desktop -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <title>For Dua — Hue Catch</title>
+
+  <!-- Load Tailwind CSS and Inter typography -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script>
+    // Configure Tailwind with deep espresso, charcoal slate, muted moss, dusty bronze, warm clay, and soft ash
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            espresso: '#13100E',
+            charcoal: '#1B1918',
+            surface: '#242120',
+            surfaceRaised: '#2E2A28',
+            lineDark: '#3A3532',
+            softAsh: '#C8C2B8',
+            ashMuted: '#888178',
+            moss: '#5D6B52',
+            bronze: '#8C6D46',
+            clay: '#965A48',
+            slateTone: '#4B5863'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Grounded dark surface styling and responsive canvas rules */
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #13100E;
+      color: #D8D2C7;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .dark-panel {
+      background-color: #1B1918;
+      border: 1px solid #3A3532;
+      box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.75);
+    }
+
+    .swatch-trigger {
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 160ms ease,
+                  background-color 160ms ease;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .swatch-trigger:hover {
+      transform: translateY(-2px);
+      border-color: #888178;
+    }
+
+    .swatch-trigger:active {
+      transform: scale(0.985);
+    }
+
+    /* Subtle click ripple & smooth vanish animation for interactive buttons */
+    .btn-click-vanish {
+      position: relative;
+      overflow: hidden;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 240ms ease,
+                  border-color 160ms ease,
+                  background-color 160ms ease;
+    }
+
+    .btn-click-vanish::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(circle at var(--ripple-x, 50%) var(--ripple-y, 50%), rgba(200, 194, 184, 0.22) 0%, rgba(200, 194, 184, 0) 68%);
+      opacity: 0;
+      transform: scale(0.85);
+      pointer-events: none;
+      transition: opacity 240ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn-click-vanish.is-clicked {
+      transform: scale(0.95);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .btn-click-vanish.is-clicked::after {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+
+    .btn-hidden-state {
+      display: none !important;
+    }
+
+    #playfield-canvas {
+      background-color: #141210;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .view-transition {
+      transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+
+<body class="bg-espresso text-[#D8D2C7] antialiased selection:bg-bronze selection:text-[#F0ECE4]">
+  <!-- Full-height responsive layout -->
+  <div class="min-h-screen w-full flex flex-col justify-between px-4 py-5 sm:px-8 sm:py-7">
+
+    <!-- Minimal top header with natural color swatches and dedication -->
+    <header class="w-full max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-lineDark">
+      <div class="flex items-center gap-2" aria-hidden="true">
+        <span class="w-2.5 h-2.5 rounded-full bg-moss border border-lineDark"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-bronze border border-lineDark"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-clay border border-lineDark"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-slateTone border border-lineDark"></span>
+      </div>
+      <p class="text-xs text-ashMuted">
+        this page is made for dua
+      </p>
+    </header>
+
+    <!-- Main centered workspace -->
+    <main class="w-full max-w-3xl mx-auto my-auto py-5 sm:py-7">
+
+      <!-- QUIET ENTRY SCREEN: Subtle color swatch tile on load -->
+      <section id="entry-view" class="dark-panel rounded-2xl p-6 sm:p-9 view-transition">
+        <p class="text-xs text-ashMuted mb-5">
+          this page is made for dua
+        </p>
+
+        <button
+          id="open-game-btn"
+          type="button"
+          class="swatch-trigger btn-click-vanish w-full sm:w-auto min-w-[250px] rounded-xl bg-surface hover:bg-surfaceRaised border border-lineDark px-5 py-4 flex items-center justify-between gap-6 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-softAsh"
+          aria-label="Open Hue Catch game"
+        >
+          <div class="flex items-center gap-3.5">
+            <span class="w-9 h-9 rounded-lg bg-bronze border border-lineDark shrink-0" aria-hidden="true"></span>
+            <div>
+              <span class="block text-sm font-medium text-[#E6E0D6]">Hue Catch</span>
+              <span class="block text-xs text-ashMuted mt-0.5">Tap swatch to play</span>
+            </div>
+          </div>
+          <span class="text-xs text-softAsh" aria-hidden="true">&rarr;</span>
+        </button>
+      </section>
+
+      <!-- ACTIVE GAME VIEW: Hue Catch reflex arcade -->
+      <section id="game-view" class="hidden opacity-0 translate-y-2 dark-panel rounded-2xl p-4 sm:p-6 view-transition" aria-live="polite">
+        <!-- Top HUD: Score, Streak, Lives, and Active Catcher Tone -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 mb-3.5 border-b border-lineDark">
+          <div class="flex items-center gap-2.5">
+            <span id="hud-tone-swatch" class="w-4 h-4 rounded bg-moss border border-lineDark shrink-0" aria-hidden="true"></span>
+            <div>
+              <h1 class="text-sm sm:text-base font-medium text-[#E6E0D6]">Hue Catch</h1>
+              <p id="hud-tone-label" class="text-[11px] text-ashMuted">Catching: Muted Moss</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="rounded-lg bg-surface border border-lineDark px-2.5 py-1 text-ashMuted">
+              Score <span id="score-val" class="text-[#E6E0D6] font-medium">0</span>
+            </div>
+            <div class="rounded-lg bg-surface border border-lineDark px-2.5 py-1 text-ashMuted">
+              Streak <span id="streak-val" class="text-[#E6E0D6] font-medium">0</span><span class="text-softAsh ml-0.5" id="mult-val">1x</span>
+            </div>
+            <div class="rounded-lg bg-surface border border-lineDark px-2.5 py-1 text-ashMuted">
+              Lives <span id="lives-val" class="text-[#E6E0D6] font-medium">3</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Playfield container with responsive aspect height -->
+        <div class="relative w-full h-[380px] sm:h-[440px] rounded-xl overflow-hidden border border-lineDark bg-[#141210]">
+          <canvas id="playfield-canvas"></canvas>
+
+          <!-- Game Over / Instant Replay Overlay inside the playfield -->
+          <div
+            id="gameover-overlay"
+            class="hidden absolute inset-0 bg-espresso/90 flex flex-col items-center justify-center p-6 text-center"
+          >
+            <p class="text-xs text-ashMuted mb-1.5">Round complete</p>
+            <h2 id="final-score-text" class="text-xl sm:text-2xl font-medium text-[#EAE5DC] mb-1">Score: 0</h2>
+            <p id="best-score-text" class="text-xs text-softAsh mb-5">Best: 0</p>
+            <button
+              id="replay-btn"
+              type="button"
+              class="swatch-trigger btn-click-vanish rounded-xl bg-bronze hover:opacity-95 text-[#F2EDE4] text-xs sm:text-sm font-medium px-5 py-2.5 border border-lineDark focus:outline-none focus-visible:ring-2 focus-visible:ring-softAsh"
+            >
+              Play again
+            </button>
+          </div>
+        </div>
+
+        <!-- Controls bar & subtle dedication -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3.5 mt-3.5 border-t border-lineDark">
+          <p class="text-xs text-ashMuted">
+            Move with &larr;/&rarr;, A/D, drag, or tap sides &middot; this page is made for dua
+          </p>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="pause-btn"
+              type="button"
+              class="btn-click-vanish rounded-xl bg-surface hover:bg-surfaceRaised text-softAsh border border-lineDark px-3.5 py-1.5 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-softAsh"
+            >
+              Pause
+            </button>
+            <button
+              id="restart-btn"
+              type="button"
+              class="btn-click-vanish rounded-xl bg-surface hover:bg-surfaceRaised text-softAsh border border-lineDark px-3.5 py-1.5 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-softAsh"
+            >
+              Restart
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Quiet footer -->
+    <footer class="w-full max-w-3xl mx-auto pt-3.5 border-t border-lineDark flex items-center justify-between text-xs text-ashMuted">
+      <span>this page is made for dua</span>
+      <span>Hue Catch</span>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * Hue Catch — Dark Palette Reflex Arcade for Dua
+     *
+     * Gameplay:
+     * - Four understated, natural tones are used: Muted Moss, Dusty Bronze, Warm Clay, and Slate Tone.
+     * - The player moves a catcher bar across the bottom of the dark playfield using Left/Right arrows,
+     *   A/D keys, pointer/touch drag, or clicking/tapping left/right of the bar.
+     * - Catching a block whose color matches the catcher's current tone scores points, builds a streak
+     *   multiplier (up to 4x), and periodically shifts the catcher's target color so the player adapts.
+     * - Catching a mismatched color costs 1 life and resets the streak; letting a matching color slip
+     *   past the bottom also costs 1 life, while letting a mismatched block drift past safely clears it.
+     * - Fall speed and spawn cadence gradually increase as score rises.
+     */
+    (function () {
+      'use strict';
+
+      // Understated natural palette (no neon, no harsh saturation)
+      const PALETTE = [
+        { id: 'moss', name: 'Muted Moss', fill: '#5D6B52', stroke: '#7A8B6C', text: '#EAE7E0' },
+        { id: 'bronze', name: 'Dusty Bronze', fill: '#8C6D46', stroke: '#A8865A', text: '#F0ECE4' },
+        { id: 'clay', name: 'Warm Clay', fill: '#965A48', stroke: '#B4725E', text: '#F0ECE4' },
+        { id: 'slate', name: 'Slate Tone', fill: '#4B5863', stroke: '#667684', text: '#EAE7E0' }
+      ];
+
+      // DOM references
+      const dom = {
+        entryView: document.getElementById('entry-view'),
+        gameView: document.getElementById('game-view'),
+        openGameBtn: document.getElementById('open-game-btn'),
+        canvas: document.getElementById('playfield-canvas'),
+        hudToneSwatch: document.getElementById('hud-tone-swatch'),
+        hudToneLabel: document.getElementById('hud-tone-label'),
+        scoreVal: document.getElementById('score-val'),
+        streakVal: document.getElementById('streak-val'),
+        multVal: document.getElementById('mult-val'),
+        livesVal: document.getElementById('lives-val'),
+        gameoverOverlay: document.getElementById('gameover-overlay'),
+        finalScoreText: document.getElementById('final-score-text'),
+        bestScoreText: document.getElementById('best-score-text'),
+        replayBtn: document.getElementById('replay-btn'),
+        pauseBtn: document.getElementById('pause-btn'),
+        restartBtn: document.getElementById('restart-btn')
+      };
+
+      const ctx = dom.canvas.getContext('2d');
+
+      // Logical canvas dimensions (updated on load & resize)
+      let width = 640;
+      let height = 420;
+      let dpr = 1;
+
+      // Game state
+      const game = {
+        running: false,
+        paused: false,
+        gameOver: false,
+        score: 0,
+        bestScore: 0,
+        streak: 0,
+        lives: 3,
+        catchesSinceTargetShift: 0,
+        targetIndex: 0,
+        catcherX: 320,
+        catcherWidth: 112,
+        catcherHeight: 16,
+        catcherSpeed: 440,
+        blocks: [],
+        popups: [],
+        spawnTimer: 0,
+        lastFrameTime: 0,
+        rafId: null,
+        keys: { left: false, right: false },
+        pointerActive: false,
+        pointerTargetX: null
+      };
+
+      /**
+       * Safely reads best score from localStorage if available.
+       */
+      function readBestScore() {
+        try {
+          const saved = window.localStorage.getItem('hue_catch_dua_best');
+          const parsed = Number.parseInt(saved || '0', 10);
+          return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+        } catch (_err) {
+          return 0;
+        }
+      }
+
+      /**
+       * Safely writes best score to localStorage if available.
+       */
+      function writeBestScore(val) {
+        try {
+          window.localStorage.setItem('hue_catch_dua_best', String(val));
+        } catch (_err) {
+          // Ignore storage restrictions in sandboxed environments
+        }
+      }
+
+      /**
+       * Sizes canvas to its container and rescales existing entities proportionally.
+       */
+      function resizeCanvas() {
+        try {
+          const rect = dom.canvas.getBoundingClientRect();
+          const nextW = Math.max(260, Math.floor(rect.width));
+          const nextH = Math.max(260, Math.floor(rect.height));
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          const prevW = width || nextW;
+          const prevH = height || nextH;
+
+          width = nextW;
+          height = nextH;
+
+          dom.canvas.width = Math.floor(width * dpr);
+          dom.canvas.height = Math.floor(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          // Responsive catcher width
+          game.catcherWidth = Math.max(84, Math.min(132, Math.floor(width * 0.18)));
+
+          // Keep catcher and blocks inside new bounds
+          const scaleX = width / prevW;
+          const scaleY = height / prevH;
+          game.catcherX = Math.max(
+            game.catcherWidth / 2 + 6,
+            Math.min(width - game.catcherWidth / 2 - 6, game.catcherX * scaleX)
+          );
+
+          game.blocks.forEach((b) => {
+            b.x *= scaleX;
+            b.y *= scaleY;
+          });
+        } catch (_err) {
+          // Fallback if bounding rect is unavailable
+        }
+      }
+
+      /**
+       * Updates HUD counters and active target color indicator.
+       */
+      function syncHud() {
+        const target = PALETTE[game.targetIndex];
+        const multiplier = getMultiplier();
+
+        dom.hudToneSwatch.style.backgroundColor = target.fill;
+        dom.hudToneLabel.textContent = `Catching: ${target.name}`;
+        dom.scoreVal.textContent = String(game.score);
+        dom.streakVal.textContent = String(game.streak);
+        dom.multVal.textContent = `${multiplier}x`;
+        dom.livesVal.textContent = String(game.lives);
+      }
+
+      /**
+       * Computes score multiplier from current streak.
+       */
+      function getMultiplier() {
+        if (game.streak >= 12) return 4;
+        if (game.streak >= 7) return 3;
+        if (game.streak >= 3) return 2;
+        return 1;
+      }
+
+      /**
+       * Picks a new target color different from the current one.
+       */
+      function shiftTargetColor() {
+        const offset = 1 + Math.floor(Math.random() * (PALETTE.length - 1));
+        game.targetIndex = (game.targetIndex + offset) % PALETTE.length;
+        game.catchesSinceTargetShift = 0;
+        addPopup(game.catcherX, height - 48, `Target: ${PALETTE[game.targetIndex].name}`, '#C8C2B8');
+      }
+
+      /**
+       * Adds a brief floating text note on the canvas.
+       */
+      function addPopup(x, y, text, color) {
+        game.popups.push({
+          x: Math.max(46, Math.min(width - 46, x)),
+          y,
+          text,
+          color,
+          alpha: 1,
+          vy: -34
+        });
+      }
+
+      /**
+       * Spawns a new falling block, biasing slightly toward matching the target tone
+       * so rounds stay fair and engaging.
+       */
+      function spawnBlock() {
+        const blockSize = Math.max(34, Math.min(46, Math.floor(width * 0.065)));
+        const pad = blockSize / 2 + 10;
+        const x = pad + Math.random() * Math.max(20, width - pad * 2);
+
+        // 40% chance of matching target tone, otherwise any tone
+        let toneIndex;
+        if (Math.random() < 0.4) {
+          toneIndex = game.targetIndex;
+        } else {
+          toneIndex = Math.floor(Math.random() * PALETTE.length);
+        }
+
+        // Speed scales gently with score
+        const difficultyBoost = Math.min(190, game.score * 0.35);
+        const baseSpeed = 125 + difficultyBoost + Math.random() * 45;
+
+        game.blocks.push({
+          x,
+          y: -blockSize,
+          size: blockSize,
+          speed: baseSpeed,
+          toneIndex
+        });
+      }
+
+      /**
+       * Resets all game state and starts a fresh round.
+       */
+      function startNewGame() {
+        game.bestScore = Math.max(game.bestScore, readBestScore());
+        game.score = 0;
+        game.streak = 0;
+        game.lives = 3;
+        game.catchesSinceTargetShift = 0;
+        game.targetIndex = Math.floor(Math.random() * PALETTE.length);
+        game.catcherX = width / 2;
+        game.blocks = [];
+        game.popups = [];
+        game.spawnTimer = 0.25;
+        game.paused = false;
+        game.gameOver = false;
+        game.running = true;
+
+        // Ensure pause button is ready when a fresh round starts
+        resetVanishButton(dom.pauseBtn);
+        dom.pauseBtn.textContent = 'Pause';
+        dom.gameoverOverlay.classList.add('hidden');
+        syncHud();
+
+        // Spawn an initial block immediately so the field feels alive
+        spawnBlock();
+
+        if (game.rafId) {
+          window.cancelAnimationFrame(game.rafId);
+        }
+        game.lastFrameTime = performance.now();
+        game.rafId = window.requestAnimationFrame(loop);
+      }
+
+      /**
+       * Ends the active round and displays the replay overlay.
+       */
+      function triggerGameOver() {
+        game.running = false;
+        game.gameOver = true;
+
+        if (game.score > game.bestScore) {
+          game.bestScore = game.score;
+          writeBestScore(game.bestScore);
+        }
+
+        // Bring back replay button cleanly for the game-over state
+        resetVanishButton(dom.replayBtn);
+        dom.finalScoreText.textContent = `Score: ${game.score}`;
+        dom.bestScoreText.textContent = `Best: ${game.bestScore}`;
+        dom.gameoverOverlay.classList.remove('hidden');
+        syncHud();
+      }
+
+      /**
+       * Plays a subtle press/ripple animation on a button and smoothly hides it after clicking.
+       */
+      function triggerButtonVanish(btn, event, afterHide) {
+        if (!btn || btn.dataset.vanishing === 'true') return;
+        btn.dataset.vanishing = 'true';
+
+        // Set local ripple coordinates if pointer/click position exists
+        if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number') {
+          const rect = btn.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const xPct = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+            const yPct = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+            btn.style.setProperty('--ripple-x', `${xPct.toFixed(1)}%`);
+            btn.style.setProperty('--ripple-y', `${yPct.toFixed(1)}%`);
+          }
+        }
+
+        btn.classList.add('is-clicked');
+
+        window.setTimeout(() => {
+          btn.classList.add('btn-hidden-state');
+          if (typeof afterHide === 'function') {
+            afterHide();
+          }
+        }, 230);
+      }
+
+      /**
+       * Restores a vanished button so it can be used again when its state returns.
+       */
+      function resetVanishButton(btn) {
+        if (!btn) return;
+        btn.dataset.vanishing = 'false';
+        btn.classList.remove('is-clicked', 'btn-hidden-state');
+        btn.style.removeProperty('--ripple-x');
+        btn.style.removeProperty('--ripple-y');
+      }
+
+      /**
+       * Reveals the game view immediately when the entry swatch is clicked.
+       */
+      function openGame() {
+        dom.entryView.classList.add('opacity-0', '-translate-y-2');
+        window.setTimeout(() => {
+          dom.entryView.classList.add('hidden');
+          dom.gameView.classList.remove('hidden');
+
+          void dom.gameView.offsetWidth;
+          dom.gameView.classList.remove('opacity-0', 'translate-y-2');
+
+          resizeCanvas();
+          startNewGame();
+        }, 160);
+      }
+
+      /**
+       * Toggles pause state during active play.
+       */
+      function togglePause() {
+        if (!game.running || game.gameOver) return;
+        game.paused = !game.paused;
+        dom.pauseBtn.textContent = game.paused ? 'Resume' : 'Pause';
+        if (!game.paused) {
+          game.lastFrameTime = performance.now();
+          game.rafId = window.requestAnimationFrame(loop);
+        }
+      }
+
+      // Keyboard controls
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          game.keys.left = true;
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          game.keys.right = true;
+        } else if (e.key === 'p' || e.key === 'P') {
+          togglePause();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          game.keys.left = false;
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          game.keys.right = false;
+        }
+      });
+
+      // Pointer / touch controls on canvas (drag or tap left/right)
+      function updatePointerX(clientX) {
+        const rect = dom.canvas.getBoundingClientRect();
+        const relX = clientX - rect.left;
+        game.pointerTargetX = Math.max(0, Math.min(width, relX));
+      }
+      // Button listeners with click animation + vanish behavior
+      dom.openGameBtn.addEventListener('click', (e) => {
+        triggerButtonVanish(dom.openGameBtn, e, () => {
+          openGame();
+        });
+      });
+
+      dom.pauseBtn.addEventListener('click', (e) => {
+        if (!game.running || game.gameOver) return;
+        triggerButtonVanish(dom.pauseBtn, e, () => {
+          togglePause();
+          // Bring button back in "Resume" state so the player can resume cleanly
+          resetVanishButton(dom.pauseBtn);
+          dom.pauseBtn.textContent = game.paused ? 'Resume' : 'Pause';
+        });
+      });
+
+      dom.restartBtn.addEventListener('click', (e) => {
+        triggerButtonVanish(dom.restartBtn, e, () => {
+          startNewGame();
+          // Restore restart button after the fresh round starts
+          resetVanishButton(dom.restartBtn);
+        });
+      });
+
+      dom.replayBtn.addEventListener('click', (e) => {
+        triggerButtonVanish(dom.replayBtn, e, () => {
+          startNewGame();
+        });
+      });
+
+      // Initialize best score on load
+      game.bestScore = readBestScore();
+    })();
+  </script>
+</body>
+</html>
