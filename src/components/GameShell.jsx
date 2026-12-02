@@ -18,12 +18,26 @@ export default function GameShell({ id, room = null }) {
   const game = getGame(id)
   const { progress, addPlaytime, saveGame, getSave, getBest, submitScore, cloud, openAuth } = useApp()
   const [session, setSession] = useState(0)
+  const [isFullscreen, setIsFullscreen] = useState(false)
   const stage = useRef(null)
   const { markPlayed } = useAchievements()
 
   useEffect(() => {
     if (game) markPlayed(game.id)
   }, [game, markPlayed])
+
+  useEffect(() => {
+    const onFsChange = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null
+      setIsFullscreen(Boolean(fsEl && stage.current && (fsEl === stage.current || stage.current.contains(fsEl))))
+    }
+    document.addEventListener('fullscreenchange', onFsChange)
+    document.addEventListener('webkitfullscreenchange', onFsChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange)
+      document.removeEventListener('webkitfullscreenchange', onFsChange)
+    }
+  }, [])
 
   const onTick = useCallback((dt) => setSession((s) => s + dt), [])
   usePlaytime(game?.id, addPlaytime, onTick)
@@ -52,7 +66,33 @@ export default function GameShell({ id, room = null }) {
   }
 
   const Game = game.Component
-  const fullscreen = () => stage.current?.requestFullscreen?.().catch(() => {})
+
+  const toggleFullscreen = async () => {
+    const el = stage.current
+    if (!el) return
+
+    try {
+      const currentFs = document.fullscreenElement || document.webkitFullscreenElement
+      if (currentFs) {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen()
+        }
+        return
+      }
+
+      if (el.requestFullscreen) {
+        await el.requestFullscreen()
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen()
+      } else {
+        console.warn('Fullscreen API is not supported on this element/browser.')
+      }
+    } catch (err) {
+      console.warn('Fullscreen request failed:', err)
+    }
+  }
 
   return (
     <section className="shell">
@@ -66,10 +106,12 @@ export default function GameShell({ id, room = null }) {
           <span>All time <b>{fmtDuration(progress.playtime[id] || 0)}</b></span>
           {game.scored && <span>Best <b>{progress.best[id] || 0}</b></span>}
         </div>
-        <button type="button" className="btn small" onClick={fullscreen}>Fullscreen</button>
+        <button type="button" className="btn small" onClick={toggleFullscreen}>
+          {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+        </button>
       </div>
 
-      <div className="stage" ref={stage}>
+      <div className={`stage ${isFullscreen ? 'is-fullscreen' : ''}`} ref={stage}>
         <ErrorBoundary>
           <Suspense fallback={<Loader block label={`Loading ${game.title}`} />}>
             <Game api={api} />
