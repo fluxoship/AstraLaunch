@@ -627,7 +627,9 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   .cover-meta { min-height: 6.8rem; }
 }
 
-/* v2 polish */
+/* =====================================================================
+   v2 polish (unchanged)
+   ===================================================================== */
 .sidebar[data-open='true'] { width: 264px; }
 .lib-bar .search { width: auto; }
 .cover-meta { min-height: 6.4rem; }
@@ -636,91 +638,26 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
 .acct .btn { white-space: nowrap; }
 @media (max-width: 760px) { .acct .btn { padding: 0.4rem 0.75rem; font-size: 0.85rem; } .acct { gap: 0.35rem; } }
 
-/* True full-viewport fullscreen stage */
-.stage:fullscreen,
-.stage:-webkit-full-screen {
-  position: fixed;
-  inset: 0;
-  width: 100vw !important;
-  height: 100vh !important;
-  max-width: none !important;
-  max-height: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: #060911 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: stretch !important;
-  z-index: 9999;
-}
+/* =====================================================================
+   Fullscreen stage — ONE authoritative block for all games
+   ===================================================================== */
 
-.stage:fullscreen .snake,
-.stage:-webkit-full-screen .snake,
-.stage:fullscreen .reflex,
-.stage:-webkit-full-screen .reflex,
-.stage:fullscreen .fps,
-.stage:-webkit-full-screen .fps {
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  max-height: none !important;
-  flex: 1 1 auto !important;
-  display: flex !important;
-  flex-direction: column !important;
-  padding: 12px;
-}
-
-.stage:fullscreen .stats-row,
-.stage:-webkit-full-screen .stats-row {
-  flex: 0 0 auto;
-  margin-bottom: 8px;
-}
-
-.stage:fullscreen .canvas-wrap,
-.stage:-webkit-full-screen .canvas-wrap {
-  position: relative !important;
-  width: 100% !important;
-  height: 100% !important;
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.stage:fullscreen .canvas-wrap > canvas,
-.stage:-webkit-full-screen .canvas-wrap > canvas {
-  width: 100% !important;
-  height: 100% !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  object-fit: contain !important;
-}
-
-.stage:fullscreen .fps-view,
-.stage:-webkit-full-screen .fps-view {
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  max-height: none !important;
-  aspect-ratio: auto !important;
-  flex: 1 1 0 !important;
-}
-/* Centered full-viewport stage for all games in fullscreen */
+/* Treat .is-fullscreen as an alias of :fullscreen in every selector below,
+   so older WebKit / browsers that don't expose :fullscreen still get the
+   exact same layout. */
 .stage:fullscreen,
 .stage:-webkit-full-screen,
 .stage.is-fullscreen {
   position: fixed;
   inset: 0;
   width: 100vw !important;
+  width: 100dvw !important;
   height: 100vh !important;
+  height: 100dvh !important;
   max-width: none !important;
   max-height: none !important;
   margin: 0 !important;
-  padding: 16px !important;
+  padding: 12px !important;
   border: 0 !important;
   border-radius: 0 !important;
   background: #060911 !important;
@@ -728,30 +665,42 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
+  overflow: hidden !important;
   z-index: 9999;
+  /* Safe-area aware on phones; 0 on desktop. */
+  padding-top: calc(12px + env(safe-area-inset-top)) !important;
+  padding-right: calc(12px + env(safe-area-inset-right)) !important;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  padding-left: calc(12px + env(safe-area-inset-left)) !important;
 }
 
+/* Direct children may never exceed the stage. */
 .stage:fullscreen > *,
 .stage:-webkit-full-screen > *,
 .stage.is-fullscreen > * {
   max-width: 100% !important;
   max-height: 100% !important;
   min-height: 0 !important;
+  flex-shrink: 0;
 }
 
+/* ---- 2D canvas games (Snake, Reflex, generic wrappers) ---- */
+/* The game root becomes a sized box using min(vh, vw) so the game stays
+   square (or whatever aspect the game's own rule dictates) and centered. */
 .stage:fullscreen .snake,
 .stage:-webkit-full-screen .snake,
 .stage.is-fullscreen .snake,
 .stage:fullscreen .reflex,
 .stage:-webkit-full-screen .reflex,
 .stage.is-fullscreen .reflex {
-  width: min(76vh, 92vw) !important;
-  max-width: 92vw !important;
+  width: min(96vw, 96vh) !important;
+  max-width: 100% !important;
   max-height: 100% !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
+  flex: 0 1 auto !important;
 }
 
 .stage:fullscreen .stats-row,
@@ -761,13 +710,14 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   margin-bottom: 8px;
 }
 
+/* The canvas wrapper takes the remaining space; the canvas is contained. */
 .stage:fullscreen .canvas-wrap,
 .stage:-webkit-full-screen .canvas-wrap,
 .stage.is-fullscreen .canvas-wrap {
   position: relative !important;
-  width: 100% !important;
-  flex: 1 1 auto !important;
+  flex: 1 1 0 !important;
   min-height: 0 !important;
+  width: 100% !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -776,25 +726,34 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
 .stage:fullscreen .canvas-wrap > canvas,
 .stage:-webkit-full-screen .canvas-wrap > canvas,
 .stage.is-fullscreen .canvas-wrap > canvas,
+.stage:fullscreen .snake canvas,
+.stage:-webkit-full-screen .snake canvas,
+.stage.is-fullscreen .snake canvas,
 .stage:fullscreen > div > canvas,
 .stage:-webkit-full-screen > div > canvas,
 .stage.is-fullscreen > div > canvas {
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  aspect-ratio: 1 / 1;
+}
+
+/* ---- 3D shooter (Three.js) ---- */
+.stage:fullscreen .fps,
+.stage:-webkit-full-screen .fps,
+.stage.is-fullscreen .fps {
+  /* Fill the stage box (which is already viewport-sized and padded). */
   width: 100% !important;
   height: 100% !important;
   max-width: 100% !important;
   max-height: 100% !important;
-  object-fit: contain !important;
-}
-
-.stage:fullscreen .fps,
-.stage:-webkit-full-screen .fps,
-.stage.is-fullscreen .fps {
-  width: min(1280px, 96vw) !important;
-  height: min(72vw, 92vh) !important;
-  max-width: 96vw !important;
-  max-height: 92vh !important;
   display: flex !important;
   flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
 }
 
 .stage:fullscreen .fps-view,
@@ -802,12 +761,22 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
 .stage.is-fullscreen .fps-view {
   width: 100% !important;
   height: 100% !important;
-  max-width: none !important;
+  max-width: 100% !important;
   max-height: 100% !important;
   aspect-ratio: auto !important;
   flex: 1 1 auto !important;
+  min-height: 0 !important;
 }
 
+.stage:fullscreen .fps-view canvas,
+.stage:-webkit-full-screen .fps-view canvas,
+.stage.is-fullscreen .fps-view canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+
+/* Embedded iframes scale the same way as the FPS view. */
 .stage:fullscreen > div > iframe,
 .stage:-webkit-full-screen > div > iframe,
 .stage.is-fullscreen > div > iframe {
@@ -815,5 +784,6 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   height: 100% !important;
   max-width: 100% !important;
   max-height: 100% !important;
+  border: 0 !important;
   flex: 1 1 auto !important;
 }
