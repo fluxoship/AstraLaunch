@@ -1,2005 +1,1043 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import * as THREE from 'three'
-
-const ARENA = 30
-const MAX_ENEMIES = 8
-
-// ---------------------------------------------------------------------------
-// Weapon definitions. Slot order maps to hotbar keys 1–4.
-// ---------------------------------------------------------------------------
-const WEAPONS = [
-  {
-    id: 'carbine',
-    name: 'VK-7 Carbine',
-    short: 'VK-7',
-    auto: true,
-    mag: 30,
-    reload: 1.55,
-    fireInterval: 0.095,
-    damage: 22,
-    headMult: 1.85,
-    recoil: 0.021,
-    recoilMax: 0.10,
-    spreadHip: 0.018,
-    spreadAds: 0.004,
-    spreadCrouch: 0.010,
-    adsFov: 55,
-    scope: false,
-    pellets: 1,
-    tracerColor: 0x38bdf8,
-    muzzle: 0x38bdf8,
-    audio: { freq: 195, dur: 0.07, type: 'square', vol: 0.045 },
-  },
-  {
-    id: 'sniper',
-    name: 'SR-9 Longbow',
-    short: 'SR-9',
-    auto: false,
-    mag: 5,
-    reload: 2.3,
-    fireInterval: 0.85,
-    damage: 90,
-    headMult: 2.44,
-    recoil: 0.075,
-    recoilMax: 0.22,
-    spreadHip: 0.030,
-    spreadAds: 0.0012,
-    spreadCrouch: 0.020,
-    adsFov: 22,
-    scope: true,
-    pellets: 1,
-    tracerColor: 0xf0fdff,
-    muzzle: 0xd9f3ff,
-    audio: { freq: 130, dur: 0.18, type: 'sawtooth', vol: 0.06 },
-  },
-  {
-    id: 'smg',
-    name: 'MX-12 SMG',
-    short: 'MX-12',
-    auto: true,
-    mag: 40,
-    reload: 1.15,
-    fireInterval: 0.06,
-    damage: 14,
-    headMult: 1.85,
-    recoil: 0.030,
-    recoilMax: 0.14,
-    spreadHip: 0.026,
-    spreadAds: 0.010,
-    spreadCrouch: 0.016,
-    adsFov: 62,
-    scope: false,
-    pellets: 1,
-    tracerColor: 0x7dd3fc,
-    muzzle: 0x7dd3fc,
-    audio: { freq: 230, dur: 0.05, type: 'square', vol: 0.035 },
-  },
-  {
-    id: 'shotgun',
-    name: 'BR-3 Breach',
-    short: 'BR-3',
-    auto: false,
-    mag: 7,
-    reload: 1.9,
-    fireInterval: 0.70,
-    damage: 12,
-    headMult: 3.3,
-    recoil: 0.085,
-    recoilMax: 0.24,
-    spreadHip: 0.075,
-    spreadAds: 0.045,
-    spreadCrouch: 0.060,
-    adsFov: 66,
-    scope: false,
-    pellets: 8,
-    tracerColor: 0xffc857,
-    muzzle: 0xffb45a,
-    audio: { freq: 90, dur: 0.16, type: 'sawtooth', vol: 0.06 },
-  },
-]
-
-// Static cover boxes (cx, cz, width, height, depth).
-const BOXES = [
-  [-8, -6, 4, 3, 4],
-  [9, -9, 5, 2, 3],
-  [0, 8, 6, 2.4, 2],
-  [-14, 10, 3, 4, 5],
-  [14, 7, 4, 3, 4],
-  [-4, -16, 7, 2, 2],
-  [17, -16, 3, 3, 3],
-  [-19, -5, 3, 2.6, 6],
-  [5, -2, 2.4, 2, 2.4],
-  [-10, 19, 5, 2.4, 2],
-  // New cover variety (crate stacks + L-shaped covers)
-  [-22, 16, 2.4, 2.4, 2.4],
-  [-19, 18, 2.4, 2.4, 2.4],
-  [20, 20, 3, 2, 3],
-  [18, 17, 3, 2, 3],
-  [-24, -22, 4, 2.6, 1.4],
-  [22, -24, 1.4, 2.6, 4],
-]
-
-// Tall emissive pillars (visual skyline + soft blockers).
-const PILLARS = [
-  [-26, -26, 1.6],
-  [26, -26, 1.6],
-  [-26, 26, 1.6],
-  [26, 26, 1.6],
-]
-
-// Central raised platform — jumpable.
-const PLATFORM = { x: 0, z: -2, r: 4.2, h: 1.1 }
-
-const AABBS = BOXES.map(([cx, cz, w, , d]) => ({
-  minX: cx - w / 2,
-  maxX: cx + w / 2,
-  minZ: cz - d / 2,
-  maxZ: cz + d / 2,
-}))
-const PILLAR_AABBS = PILLARS.map(([cx, cz, w]) => ({
-  minX: cx - w / 2,
-  maxX: cx + w / 2,
-  minZ: cz - w / 2,
-  maxZ: cz + w / 2,
-}))
-
-function blockedXZ(x, z, r) {
-  if (Math.abs(x) > ARENA - r - 0.35 || Math.abs(z) > ARENA - r - 0.35) return true
-  for (const b of AABBS) if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true
-  for (const b of PILLAR_AABBS) if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true
-  return false
+:root {
+  --bg: #07090d;
+  --surface: #0e131b;
+  --surface-2: #131a24;
+  --line: #1c2533;
+  --neon: #00d4ff;
+  --blue: #2563eb;
+  --red: #ff4d6d;
+  --green: #2dd4bf;
+  --ok: #2dd4bf;
+  --silver: #c3d2e4;
+  --grey: #8494ad;
+  --text: #e6f1fa;
+  --muted: #7a8aa3;
+  --radius: 14px;
+  --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --display: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+  --body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
 }
 
-// Ground height at a position (0 everywhere except the platform).
-function groundHeight(x, z) {
-  const dx = x - PLATFORM.x
-  const dz = z - PLATFORM.z
-  if (dx * dx + dz * dz < PLATFORM.r * PLATFORM.r) return PLATFORM.h
-  return 0
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(1100px 620px at 78% -8%, rgba(37, 99, 235, 0.16), transparent 70%), radial-gradient(900px 560px at 6% 8%, rgba(0, 212, 255, 0.07), transparent 70%), var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font: 400 16px/1.55 var(--body);
+}
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0 0 0.5rem; letter-spacing: -0.01em; font-weight: 700; }
+h1 { font-size: clamp(1.9rem, 4.5vw, 3rem); }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0 0 0.75rem; }
+a { color: var(--neon); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--surface-2); padding: 0.1em 0.35em; border-radius: 4px; word-break: break-word; }
+kbd { font: 600 0.8em var(--display); background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 0.1em 0.45em; }
+:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Layout */
+.app { display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 100vh; }
+.app-main { min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
+.page { width: 100%; max-width: 1240px; margin: 0 auto; padding: 1.25rem 1.5rem 3rem; flex: 1; outline: none; }
+.skip { position: absolute; left: -9999px; top: 0.5rem; z-index: 100; background: var(--neon); color: #03121a; border: 0; border-radius: 4px; padding: 0.5rem 0.9rem; font: 700 0.9rem var(--body); cursor: pointer; }
+.skip:focus { left: 0.5rem; }
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 1rem;
+  min-height: 56px; padding: 0.6rem 1.5rem;
+  background: rgba(7, 9, 13, 0.55); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.brand-mobile { display: none; text-decoration: none !important; }
+.status-chip { display: inline-flex; align-items: center; gap: 0.5rem; font: 600 0.72rem var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); border: 1px solid var(--line); background: var(--surface); border-radius: 3px; padding: 0.3rem 0.65rem; }
+.status-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--grey); }
+.status-chip.on { color: var(--neon); border-color: rgba(0, 212, 255, 0.4); }
+.status-chip.on i { background: var(--neon); box-shadow: 0 0 8px var(--neon); }
+.status-chip.guest i { background: #f5b72b; }
+.acct { margin-left: auto; display: flex; gap: 0.5rem; align-items: center; }
+.footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.5rem 1.5rem; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); width: 100%; max-width: 1240px; margin: 0 auto; }
+.page-title { font-size: clamp(1.6rem, 3.5vw, 2.2rem); }
+.pill { display: inline-block; font: 500 0.78rem var(--body); color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0.1rem 0.5rem; }
+.lib-head { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.lib-head .page-title { margin: 0; }
+
+/* Sidebar */
+.sidebar {
+  position: sticky; top: 0; z-index: 30; height: 100vh; width: 72px; flex-shrink: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border-right: 1px solid var(--line);
+  padding: 0.75rem 0.6rem; transition: width 0.2s ease;
+}
+.sidebar[data-open='true'] { width: 236px; }
+.side-nav { flex: 1; display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.4rem; }
+.side-bottom { display: flex; flex-direction: column; gap: 0.2rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
+.side-div { height: 1px; background: var(--line); margin: 0.5rem 0.4rem; flex: none; }
+.side-item, .side-brand {
+  position: relative; display: flex; align-items: center; gap: 0.85rem; flex: none;
+  width: 100%; height: 44px; padding: 0 0 0 16px; border: 0; border-radius: 4px;
+  background: none; color: var(--grey); font: 500 0.95rem var(--body);
+  text-decoration: none !important; cursor: pointer; text-align: left; white-space: nowrap;
+}
+.side-brand { color: var(--text); margin-bottom: 0.2rem; }
+.side-item:hover, .side-brand:hover { background: var(--surface-2); color: var(--text); }
+.side-item.active { color: var(--neon); background: rgba(0, 212, 255, 0.08); box-shadow: inset 2px 0 0 var(--neon); }
+.side-ico { width: 28px; height: 28px; flex: none; display: grid; place-items: center; }
+.side-ico svg { width: 24px; height: 24px; }
+.side-brand .side-ico svg { width: 28px; height: 28px; }
+.side-label { overflow: hidden; opacity: 0; transition: opacity 0.15s ease; pointer-events: none; display: flex; flex-direction: column; line-height: 1.2; }
+.sidebar[data-open='true'] .side-label { opacity: 1; transition-delay: 0.08s; }
+.side-user b { color: var(--text); font-weight: 600; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.side-user small { color: var(--muted); font-size: 0.72rem; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 1.5px solid var(--line); color: var(--silver); font: 700 0.8rem var(--display); }
+.avatar.on { border-color: var(--neon); color: var(--neon); }
+.side-item.active .avatar { border-color: var(--neon); }
+.side-badge { position: absolute; top: 5px; left: 34px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--neon); color: #03121a; font: 800 0.68rem/16px var(--display); text-align: center; }
+
+/* Controls */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  font: 600 0.95rem var(--body); color: var(--text); text-decoration: none;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px;
+  padding: 0.55rem 1rem; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.btn:hover { border-color: var(--neon); text-decoration: none; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--line); }
+.btn.primary { background: var(--neon); border-color: var(--neon); color: #03121a; }
+.btn.primary:hover { background: #5fe6ff; }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 0.3rem 0.65rem; font-size: 0.85rem; }
+.btn.big { padding: 0.8rem 1.4rem; font-size: 1.02rem; }
+.link, .link-row { background: none; border: 0; color: var(--neon); cursor: pointer; font: inherit; padding: 0; text-align: left; }
+.link:hover, .link-row:hover { text-decoration: underline; }
+.link-row { color: var(--text); flex: 1; padding: 0.3rem 0; }
+input[type='text'], input[type='email'], input[type='password'], input[type='search'], input:not([type]), input[type='range'] { font: inherit; }
+input:not([type='range']):not([type='checkbox']) {
+  width: 100%; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 4px; padding: 0.6rem 0.75rem;
+}
+input:not([type='checkbox']):focus { outline: none; border-color: var(--neon); box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.15); }
+textarea { font: inherit; width: 100%; resize: vertical; min-height: 7rem; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.6rem 0.75rem; }
+textarea:focus { outline: none; border-color: var(--neon); box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.15); }
+select { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0.5rem 0.65rem; }
+select:focus { outline: none; border-color: var(--neon); box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.15); }
+.field { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 500; font-size: 0.92rem; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0; font-weight: 400; }
+.hint.ok { color: var(--ok); }
+.hint.bad { color: var(--red); }
+.row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+.row.nowrap { flex-wrap: nowrap; }
+.row.between { justify-content: space-between; }
+.stack { display: flex; flex-direction: column; gap: 0.8rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset:disabled { opacity: 0.6; }
+.chip { display: inline-flex; flex-direction: column; background: var(--surface-2); border: 1px solid var(--line); color: var(--silver); border-radius: 999px; padding: 0.2rem 0.75rem; font: 500 0.85rem var(--body); cursor: default; }
+button.chip { cursor: pointer; }
+button.chip:hover { border-color: var(--neon); }
+.chip.on { background: rgba(0, 212, 255, 0.12); border-color: var(--neon); color: var(--neon); }
+.chip.user { border-radius: 6px; text-decoration: none; padding: 0.25rem 0.8rem; line-height: 1.25; }
+.chip.user b { color: var(--text); }
+.chip.user span { color: var(--muted); font-size: 0.75rem; }
+ul.chips { list-style: none; display: flex; gap: 0.4rem; flex-wrap: wrap; padding: 0; margin: 0.75rem 0; }
+div.chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0 1.25rem; }
+.divider { display: flex; align-items: center; gap: 0.8rem; color: var(--muted); font-size: 0.85rem; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.tabs { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.tabs button { background: var(--surface); border: 1px solid var(--line); color: var(--silver); border-radius: 4px; padding: 0.45rem 0.9rem; cursor: pointer; font: 500 0.9rem var(--body); }
+.tabs button.active { border-color: var(--neon); color: var(--neon); background: rgba(0, 212, 255, 0.08); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button { background: var(--surface); border: 0; color: var(--silver); padding: 0.55rem 0.9rem; cursor: pointer; font: 500 0.9rem var(--body); }
+.seg button.active { background: rgba(0, 212, 255, 0.14); color: var(--neon); }
+
+/* Panels & banners */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
+.panel.empty, .empty { text-align: center; padding: 2rem 1rem; }
+.panel.empty { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.loading { color: var(--muted); padding: 1.5rem; text-align: center; }
+.banner { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; padding: 0.6rem 1.25rem; font-size: 0.9rem; border-bottom: 1px solid var(--line); }
+.banner.warn { background: #2a2108; color: #ffe08a; border-color: #5c4a10; }
+.banner.err { background: #2b0c14; color: #ffb3c0; border-color: #5e1827; }
+.banner.info { background: #0f2a12; color: #b6ffa6; }
+
+/* Details */
+.details { display: flex; flex-direction: column; gap: 1rem; }
+.details-head { display: flex; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+.details-head h1 { margin: 0.4rem 0 0.4rem; }
+.lede { color: var(--silver); max-width: 62ch; }
+.details-cta { display: flex; flex-direction: column; gap: 0.5rem; min-width: 200px; }
+.details-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; }
+.details-grid .panel { margin: 0; }
+.stat-grid.one { grid-template-columns: 1fr; margin: 0; }
+.small-b { font-size: 1rem !important; }
+.btn.launch { background: #00d4ff; border-color: #00d4ff; color: #03121a; font: 800 1.1rem var(--display); letter-spacing: 0.04em; padding: 0.9rem 1.6rem; box-shadow: 0 3px 0 #0a6f8c, 0 0 24px rgba(0, 212, 255, 0.3); }
+.btn.launch:hover { background: #5fe6ff; border-color: #5fe6ff; text-decoration: none; box-shadow: 0 3px 0 #0a6f8c, 0 0 34px rgba(0, 212, 255, 0.5); }
+.btn.launch:active { transform: translateY(2px); box-shadow: 0 1px 0 #0a6f8c; }
+.btn.danger { background: transparent; border-color: var(--red); color: var(--red); }
+.btn.danger:hover { background: rgba(239, 68, 68, 0.12); }
+
+/* MC versions */
+.versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.6rem; }
+.ver { display: flex; flex-direction: column; gap: 0.2rem; text-align: left; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 0.65rem 0.8rem; cursor: pointer; font: inherit; }
+.ver:hover { border-color: var(--grey); }
+.ver.on { border-color: var(--neon); box-shadow: inset 3px 0 0 var(--neon); background: rgba(0, 212, 255, 0.06); }
+.ver-name { font: 700 0.98rem var(--display); }
+.ver-tag { font-size: 0.72rem; color: var(--green); }
+.ver-blurb { font-size: 0.8rem; color: var(--muted); }
+.mc-launch-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+.mc-launch-row .btn.launch { display: inline-block; }
+.lan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin: 0.9rem 0; }
+.lan-grid h3 { margin: 0 0 0.4rem; font: 700 1rem var(--display); color: var(--green); }
+.steps { margin: 0; padding-left: 1.2rem; color: var(--silver); display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem; }
+.notes { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.82rem; display: flex; flex-direction: column; gap: 0.3rem; }
+
+/* Game shell */
+.shell { --accent: var(--neon); }
+.shell-bar { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.shell-bar h1 { font-size: 1.5rem; margin: 0; color: var(--accent); }
+.shell-stats { display: flex; gap: 1rem; flex: 1; flex-wrap: wrap; color: var(--muted); font-size: 0.85rem; }
+.shell-stats b { color: var(--text); }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; display: flex; justify-content: center; margin-bottom: 0.75rem; }
+.stage:fullscreen { background: var(--bg); align-items: center; }
+.stats-row { display: flex; justify-content: center; gap: 1.5rem; margin-bottom: 0.75rem; color: var(--muted); }
+.stats-row b { color: var(--text); font-family: var(--display); }
+.canvas-wrap, .fps { position: relative; }
+.overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; text-align: center; padding: 1rem; background: rgba(10, 12, 15, 0.82); border-radius: 4px; }
+.snake, .reflex { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: stretch; }
+.snake canvas { width: 100%; height: auto; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 4px; display: block; touch-action: none; }
+.dpad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin-top: 0.75rem; }
+.dpad button { background: var(--surface-2); border: 1px solid var(--line); color: var(--silver); border-radius: 4px; padding: 0.7rem 0; font-size: 1rem; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .dpad { display: none; } }
+
+.reflex-pad { min-height: 260px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; cursor: pointer; padding: 1rem; font: inherit; }
+.reflex-pad strong { font: 700 1.9rem var(--display); }
+.reflex-pad span { color: var(--silver); font-size: 0.9rem; }
+.reflex-pad.wait, .reflex-pad.early { background: #3a1010; border-color: var(--red); }
+.reflex-pad.go { background: #0b3a12; border-color: var(--green); }
+
+/* FPS base */
+.fps { width: 100%; max-width: 960px; }
+.fps-view { width: 100%; aspect-ratio: 16 / 9; max-height: 72vh; background: #000; border-radius: 4px; overflow: hidden; }
+.fps-view canvas { width: 100%; height: 100%; display: block; }
+.stage:fullscreen .fps-view { max-height: 100vh; }
+.fps-hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--display); }
+.fps-top { display: flex; justify-content: center; gap: 1.5rem; padding: 0.6rem; text-shadow: 0 0 6px #000; }
+.fps-top b { color: var(--neon); }
+.fps-banner { position: absolute; top: 22%; width: 100%; text-align: center; font-size: clamp(1.5rem, 4vw, 2.6rem); color: var(--neon); text-shadow: 0 0 18px rgba(0, 212, 255, 0.6); }
+
+/* Crosshair — true center, dot + 4 ticks, dynamic gap */
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.crosshair .dot {
+  position: absolute;
+  top: calc(var(--dot, 2px) / -2);
+  left: calc(var(--dot, 2px) / -2);
+  width: var(--dot, 2px);
+  height: var(--dot, 2px);
+  border-radius: 50%;
+  background: #e6f1fa;
+  box-shadow: 0 0 4px #000, 0 0 1px #000;
+}
+.crosshair i { position: absolute; background: #e6f1fa; box-shadow: 0 0 3px #000; }
+.crosshair i.t { width: 2px; height: 7px; left: -1px; top: calc(-1 * (var(--gap, 7px) + 7px)); }
+.crosshair i.b { width: 2px; height: 7px; left: -1px; top: var(--gap, 7px); }
+.crosshair i.l { width: 7px; height: 2px; top: -1px; left: calc(-1 * (var(--gap, 7px) + 7px)); }
+.crosshair i.r { width: 7px; height: 2px; top: -1px; left: var(--gap, 7px); }
+.crosshair.aiming i { background: var(--neon); box-shadow: 0 0 4px rgba(0, 212, 255, 0.6); }
+.crosshair.aiming .dot { background: var(--neon); box-shadow: 0 0 6px var(--neon); }
+
+/* Vitals */
+.fps-bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 0.9rem 1rem; gap: 1rem; }
+.vitals { display: flex; flex-direction: column; gap: 0.35rem; width: min(280px, 55%); }
+.hp-wrap { position: relative; display: flex; flex-direction: column; gap: 0.28rem; padding: 0.5rem 0.65rem; background: rgba(10, 12, 15, 0.66); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(6px); transition: border-color 0.2s ease; }
+.hp-wrap.low { border-color: rgba(255, 77, 109, 0.6); box-shadow: 0 0 20px -6px rgba(255, 77, 109, 0.55); animation: low-hp 0.9s ease-in-out infinite alternate; }
+.hp-wrap.hit { border-color: #ff4d6d; box-shadow: 0 0 24px -4px rgba(255, 77, 109, 0.85); }
+@keyframes low-hp { from { box-shadow: 0 0 12px -8px rgba(255, 77, 109, 0.4); } to { box-shadow: 0 0 22px -4px rgba(255, 77, 109, 0.75); } }
+.hp-label { display: flex; justify-content: space-between; align-items: baseline; font: 600 0.7rem var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); }
+.hp-label b { font: 800 1.15rem var(--display); color: var(--text); text-shadow: 0 0 6px #000; }
+.hp-wrap.low .hp-label b { color: #ffb3c0; }
+.hp-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+.hp-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(1);
+  background: linear-gradient(90deg, #ff4d6d 0%, #ff8f4d 35%, #ffd166 60%, #2dd4bf 100%);
+  transition: transform 0.18s ease-out;
+  border-radius: inherit;
+}
+.hp-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), transparent 60%);
+  mix-blend-mode: overlay;
+  opacity: 0.6;
+}
+.st-track {
+  position: relative;
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.st-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(1);
+  background: linear-gradient(90deg, #00d4ff, #2563eb);
+  transition: transform 0.18s ease-out;
 }
 
-let actx = null
-function sfx(freq, dur, type = 'square', vol = 0.035, jitter = 0.04) {
-  if (typeof window === 'undefined') return
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-  try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)()
-    const o = actx.createOscillator()
-    const g = actx.createGain()
-    const t = actx.currentTime
-    o.type = type
-    const j = 1 + (Math.random() * 2 - 1) * jitter
-    o.frequency.setValueAtTime(Math.max(30, freq * j), t)
-    o.frequency.exponentialRampToValueAtTime(Math.max(40, (freq * j) / 3), t + dur)
-    g.gain.setValueAtTime(vol, t)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-    o.connect(g).connect(actx.destination)
-    o.start(t)
-    o.stop(t + dur)
-  } catch {
-    /* audio unavailable */
+.ammo { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; font-size: 1.5rem; font-weight: 700; text-shadow: 0 0 6px #000; }
+.ammo small { font: 600 0.66rem var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--silver); opacity: 0.85; }
+.ammo span { display: inline-flex; align-items: baseline; gap: 0.2rem; }
+.ammo span em { font: 600 0.9rem var(--display); color: var(--silver); font-style: normal; }
+.ammo .state { font: 700 0.7rem var(--display); letter-spacing: 0.06em; color: var(--neon); padding: 0.05rem 0.4rem; border: 1px solid rgba(0, 212, 255, 0.4); border-radius: 4px; }
+.ammo.low span { color: var(--red); text-shadow: 0 0 10px rgba(255, 77, 109, 0.6), 0 0 6px #000; animation: low-ammo 0.9s ease-in-out infinite alternate; }
+@keyframes low-ammo { from { opacity: 0.75; } to { opacity: 1; } }
+
+.fps-hurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 120px 30px rgba(255, 45, 85, 0.75); border-radius: 4px; }
+.fps-hit { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; opacity: 0; z-index: 6; }
+.fps-hit::before, .fps-hit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(45deg, transparent 45%, #fff 45%, #fff 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, #fff 45%, #fff 55%, transparent 55%);
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.8));
+}
+.fps-hit[data-head='1']::before, .fps-hit[data-head='1']::after { background: linear-gradient(45deg, transparent 45%, var(--red) 45%, var(--red) 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, var(--red) 45%, var(--red) 55%, transparent 55%); }
+.fps-hit[data-kill='1']::before, .fps-hit[data-kill='1']::after { background: linear-gradient(45deg, transparent 45%, #ffd166 45%, #ffd166 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, #ffd166 45%, #ffd166 55%, transparent 55%); }
+
+.fps-menu { background: rgba(10, 12, 15, 0.88); overflow-y: auto; }
+.keys { list-style: none; padding: 0; margin: 0.25rem 0; color: var(--silver); font-size: 0.88rem; display: grid; gap: 0.2rem; }
+.slider { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--silver); width: min(260px, 100%); }
+.slider input { accent-color: var(--neon); }
+
+/* Tables, stats */
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); }
+.table th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+.table tr.me td { background: rgba(0, 212, 255, 0.07); color: var(--neon); }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.stat-grid div { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.7rem 0.9rem; display: flex; flex-direction: column; }
+.stat-grid small { color: var(--muted); }
+.stat-grid b { font: 700 1.3rem var(--display); }
+
+/* Friends & chat */
+.split { display: grid; grid-template-columns: minmax(250px, 340px) 1fr; gap: 1rem; align-items: start; }
+.side { display: flex; flex-direction: column; gap: 1rem; margin: 0; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-radius: 4px; }
+.list li.sel { background: rgba(0, 212, 255, 0.1); }
+.chat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 420px; }
+.chat-head { padding: 0.8rem 1rem; border-bottom: 1px solid var(--line); }
+.chat-head h2 { margin: 0; }
+.chat-log { flex: 1; overflow-y: auto; padding: 1rem; max-height: 55vh; display: flex; flex-direction: column; gap: 0.6rem; }
+.msg { max-width: 80%; background: var(--surface-2); border-radius: 6px; padding: 0.4rem 0.7rem; align-self: flex-start; }
+.msg.mine { align-self: flex-end; background: rgba(0, 212, 255, 0.12); }
+.msg p { margin: 0; word-break: break-word; }
+.who { font-size: 0.75rem; color: var(--muted); }
+.who time { margin-left: 0.4rem; }
+.chat-form { display: flex; gap: 0.5rem; padding: 0.75rem; border-top: 1px solid var(--line); }
+
+.modal {
+  position: relative; z-index: 1;
+  width: min(440px, 100%); background: #141414; border: 1px solid #222222;
+  border-radius: 8px; padding: 1.4rem;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7), 0 0 44px rgba(0, 212, 255, 0.08);
+}
+.modal::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, #00d4ff, rgba(0, 212, 255, 0)); border-radius: 8px 8px 0 0; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.75rem; padding-bottom: 0.65rem; border-bottom: 1px solid #222222; }
+.modal-head h2 { margin: 0; }
+.modal .field { color: #e8eef7; }
+.modal .hint { color: #8b919c; }
+.modal .hint.ok { color: var(--ok); }
+.modal .hint.bad { color: #ff5c6c; }
+.modal .divider { color: #8b919c; }
+.modal .divider::before, .modal .divider::after { background: #222222; }
+.modal input:not([type='range']):not([type='checkbox']) { background: #333333; border-color: #3d3d3d; }
+.modal input:not([type='range']):not([type='checkbox']):focus { border-color: #00d4ff; box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.18); }
+.modal .btn { background: #222222; border-color: #333333; }
+.modal .btn:hover { border-color: #00d4ff; }
+.modal .btn.ghost { background: transparent; }
+.modal .btn.primary { background: #00d4ff; border-color: #00d4ff; color: #03121a; }
+.modal .btn.primary:hover { background: #5fe6ff; border-color: #5fe6ff; }
+.modal .btn.primary:disabled { opacity: 0.5; }
+.modal-foot { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 1rem 0 0; padding-top: 0.9rem; border-top: 1px solid #222222; font-size: 0.9rem; }
+
+@media (max-width: 760px) {
+  .details-grid { grid-template-columns: 1fr; }
+  .details-cta { flex-direction: row; flex-wrap: wrap; width: 100%; }
+  .banner-art { height: 150px; }
+  .split { grid-template-columns: 1fr; }
+  .shell-bar h1 { font-size: 1.25rem; }
+  .fps-top { gap: 0.8rem; font-size: 0.85rem; }
+  .library { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .lib-bar .search { flex-basis: 100%; }
+}
+
+/* Leaderboard */
+.tabs-refresh { margin-left: auto; align-self: center; }
+.table td.rank { width: 3.5rem; font-family: var(--display); color: var(--muted); }
+.table td.rank.top { font-weight: 700; }
+.table td.rank.r1 { color: var(--neon); }
+.table td.rank.r2 { color: var(--silver); }
+.table td.rank.r3 { color: #d9a066; }
+
+/* Friends extras */
+.lookup-card { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--neon); border-radius: 4px; padding: 0.6rem 0.75rem; }
+.lookup-card > div { display: flex; flex-direction: column; min-width: 0; }
+.chat-head { display: flex; flex-direction: column; gap: 0.5rem; }
+.invite-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.invite-row { flex-wrap: wrap; }
+.invite-row > span:first-child { min-width: 0; word-break: break-word; }
+.st { font-style: normal; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.st.accepted { color: var(--neon); }
+.st.declined, .st.expired { color: var(--red); }
+
+/* Invite toasts */
+.toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: flex; flex-direction: column; gap: 0.6rem; width: min(360px, calc(100vw - 2rem)); }
+.toast { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--neon); border-radius: 6px; padding: 0.75rem 0.9rem; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); }
+.toast p { margin: 0 0 0.35rem; }
+.toast .row { margin-top: 0.5rem; }
+
+/* Settings */
+.form-narrow { max-width: 640px; }
+.setting-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+.setting-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.setting-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1 1 260px; }
+.switch { position: relative; display: inline-block; width: 44px; height: 24px; flex: none; cursor: pointer; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.switch-track { position: absolute; inset: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 3px; transition: background 0.15s, border-color 0.15s; }
+.switch-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: var(--grey); border-radius: 2px; transition: transform 0.15s, background 0.15s; }
+.switch input:checked + .switch-track { background: rgba(0, 212, 255, 0.14); border-color: var(--neon); }
+.switch input:checked + .switch-track::after { transform: translateX(20px); background: var(--neon); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--neon); outline-offset: 2px; }
+
+html[data-glow='off'] .cover:hover, html[data-glow='off'] .cover:focus-within,
+html[data-glow='off'] .cover:hover .cover-launch, html[data-glow='off'] .cover:focus-within .cover-launch,
+html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover,
+html[data-glow='off'] .status-chip.on i, html[data-glow='off'] .toast { box-shadow: none; }
+
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .sidebar, .sidebar[data-open='true'] {
+    position: fixed; inset: auto 0 0 0; top: auto; width: 100%; height: auto;
+    flex-direction: row; align-items: stretch; justify-content: space-around;
+    padding: 0.25rem 0.4rem calc(0.25rem + env(safe-area-inset-bottom));
+    border-right: 0; border-top: 1px solid var(--line); overflow: visible; transition: none;
   }
+  .side-brand, .side-div, .side-label { display: none; }
+  .side-nav, .side-bottom { display: contents; }
+  .side-item { flex: 1; justify-content: center; padding: 0; height: 48px; }
+  .side-item.active { box-shadow: inset 0 2px 0 var(--neon); }
+  .side-badge { left: calc(50% + 6px); }
+  .brand-mobile { display: inline-block; }
+  .topbar { padding: 0.5rem 1rem; gap: 0.6rem; }
+  .status-chip { display: none; }
+  .page { padding: 1rem 1rem 6rem; }
+  .footer { padding-bottom: 5.5rem; }
+  .toasts { bottom: 4.6rem; }
+  .tabs-refresh { margin-left: 0; }
 }
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+/* =====================================================================
+   AstraLaunch v2
+   ===================================================================== */
+.space { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.space-stars { width: 100%; height: 100%; display: block; }
+.app { position: relative; z-index: 1; }
 
-// ---------------------------------------------------------------------------
-// Enemy archetypes
-// ---------------------------------------------------------------------------
-const ENEMY_TYPES = {
-  grunt: {
-    label: 'Grunt',
-    hp: 100,
-    speed: 2.6,
-    color: 0x1e293b,
-    armor: 0x475569,
-    accent: 0x94a3b8,
-    scale: 1,
-    fireEvery: [0.85, 1.35],
-    damage: 6,
-    accuracy: 0.5,
-    burst: [1, 2],
-    range: 26,
-    score: 100,
-  },
-  rusher: {
-    label: 'Rusher',
-    hp: 70,
-    speed: 4.6,
-    color: 0x991b1b,
-    armor: 0xb91c1c,
-    accent: 0xfca5a5,
-    scale: 0.92,
-    fireEvery: [0.6, 0.9],
-    damage: 4,
-    accuracy: 0.35,
-    burst: [2, 3],
-    range: 12,
-    score: 120,
-  },
-  marksman: {
-    label: 'Marksman',
-    hp: 85,
-    speed: 2.1,
-    color: 0x1e3a8a,
-    armor: 0x1d4ed8,
-    accent: 0x38bdf8,
-    scale: 1.02,
-    fireEvery: [1.9, 2.4],
-    damage: 18,
-    accuracy: 0.72,
-    burst: [1, 1],
-    range: 34,
-    score: 180,
-  },
-  heavy: {
-    label: 'Heavy',
-    hp: 240,
-    speed: 1.7,
-    color: 0x374151,
-    armor: 0x111827,
-    accent: 0xf59e0b,
-    scale: 1.35,
-    fireEvery: [1.8, 2.2],
-    damage: 9,
-    accuracy: 0.42,
-    burst: [3, 4],
-    range: 18,
-    score: 260,
-  },
+.logo { display: inline-flex; align-items: center; gap: 0.28em; font-family: var(--display); font-weight: 800; letter-spacing: -0.015em; line-height: 1; white-space: nowrap; }
+.logo-ship { flex: none; margin-right: 0.12em; filter: drop-shadow(0 0 8px rgba(0, 212, 255, 0.45)); }
+.astra { position: relative; display: inline-block; padding: 0.04em 0; }
+.astra-text {
+  display: inline-block;
+  background: linear-gradient(100deg, #0a2a5c 0%, #1558d6 16%, #00d4ff 33%, #f0fdff 42%, #00d4ff 51%, #2563eb 68%, #0a2a5c 84%, #0a2a5c 100%) 0 0 / 300% 100% repeat-x;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 7px rgba(0, 212, 255, 0.28));
+  animation: liquid 9s linear infinite;
+}
+@keyframes liquid { from { background-position-x: 0; } to { background-position-x: 150%; } }
+.astra-dot {
+  position: absolute; left: var(--x); top: var(--y); width: 0.11em; height: 0.11em; border-radius: 50%;
+  background: #f0fdff; box-shadow: 0 0 0.3em #7fe3ff; opacity: 0; pointer-events: none;
+  animation: blink 4.4s ease-in-out infinite; animation-delay: var(--d);
+}
+@keyframes blink { 0%, 100% { opacity: 0; transform: scale(0.3); } 10% { opacity: 1; transform: scale(1); } 26% { opacity: 0; transform: scale(0.3); } }
+.logo .launch {
+  color: #000; font-weight: 800; padding: 0.07em 0.34em 0.09em; border-radius: 0.3em;
+  background: linear-gradient(180deg, #f6fdff, #bde8ff);
+  box-shadow: 0 0 0 1px rgba(0, 212, 255, 0.85), 0 0 16px rgba(0, 212, 255, 0.22);
 }
 
-export default function TacticalShooter({ api }) {
-  const mountRef = useRef(null)
-  const ctl = useRef({ start() {}, resume() {}, swap() {} })
-  const hitEl = useRef(null)
-  const hurtEl = useRef(null)
-  const saved = useRef(api.loadSave() || { kills: 0, headshots: 0, bestWave: 0, sens: 1 })
-  const [phase, setPhase] = useState('menu') // menu | playing | paused | over
-  const [hud, setHud] = useState({
-    hp: 100,
-    stamina: 100,
-    ammo: WEAPONS[0].mag,
-    magSize: WEAPONS[0].mag,
-    weaponName: WEAPONS[0].name,
-    reloadProgress: 0,
-    reloading: false,
-    sliding: false,
-    crouching: false,
-    aiming: false,
-    scoped: false,
-    holdingBreath: false,
-    wave: 1,
-    score: 0,
-    kills: 0,
-    banner: '',
-    swapBanner: '',
-    lowAmmo: false,
-  })
-  const [sens, setSens] = useState(saved.current.sens || 1)
-  const [result, setResult] = useState(null)
-  const [note, setNote] = useState('')
-  const sensRef = useRef(sens)
-  sensRef.current = sens
-  const noPointer = useMemo(() => window.matchMedia?.('(hover: none)').matches, [])
-
-  // Engine publishes DOM nodes it pokes directly (damage numbers, kill feed).
-  const hudRef = useRef({
-    hitmarker: null,
-    dmgLayer: null,
-    killFeed: null,
-  })
-
-  useEffect(() => {
-    const host = mountRef.current
-    let renderer
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-    } catch {
-      setNote('WebGL is not available in this browser, so Astra Strike cannot run here.')
-      return undefined
-    }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-    renderer.shadowMap.enabled = false
-    host.appendChild(renderer.domElement)
-    const canvas = renderer.domElement
-
-    // -----------------------------------------------------------------
-    // Scene
-    // -----------------------------------------------------------------
-    const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x060911)
-    scene.fog = new THREE.FogExp2(0x060911, 0.020)
-
-    const baseFov = 76
-    const camera = new THREE.PerspectiveCamera(baseFov, 16 / 9, 0.1, 120)
-    camera.rotation.order = 'YXZ'
-    camera.position.set(0, 1.6, 24)
-    scene.add(camera)
-
-    scene.add(new THREE.HemisphereLight(0x7dd3fc, 0x0b1220, 1.1))
-    const keyLight = new THREE.DirectionalLight(0xe0f2fe, 0.85)
-    keyLight.position.set(12, 24, 10)
-    scene.add(keyLight)
-    const rimLight = new THREE.DirectionalLight(0x2563eb, 0.5)
-    rimLight.position.set(-16, 12, -14)
-    scene.add(rimLight)
-
-    const cyanLightA = new THREE.PointLight(0x00d4ff, 3.2, 24)
-    cyanLightA.position.set(-26, 6, -26)
-    scene.add(cyanLightA)
-    const cyanLightB = new THREE.PointLight(0x00d4ff, 3.2, 24)
-    cyanLightB.position.set(26, 6, 26)
-    scene.add(cyanLightB)
-
-    const rotatingRim = new THREE.PointLight(0x2563eb, 2.4, 30)
-    rotatingRim.position.set(0, 12, 0)
-    scene.add(rotatingRim)
-
-    // Floor
-    const solids = []
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(ARENA * 2, ARENA * 2),
-      new THREE.MeshStandardMaterial({ color: 0x070c17, roughness: 0.85, metalness: 0.15 }),
-    )
-    floor.rotation.x = -Math.PI / 2
-    scene.add(floor)
-
-    const grid = new THREE.GridHelper(ARENA * 2, 30, 0x00d4ff, 0x102238)
-    grid.position.y = 0.015
-    scene.add(grid)
-
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x0c1526,
-      emissive: 0x06192b,
-      roughness: 0.55,
-      metalness: 0.35,
-    })
-    const edgeMat = new THREE.LineBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.55 })
-
-    const addBox = (cx, cz, w, h, d, mat) => {
-      const geo = new THREE.BoxGeometry(w, h, d)
-      const m = new THREE.Mesh(geo, mat)
-      m.position.set(cx, h / 2, cz)
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat)
-      m.add(edges)
-      scene.add(m)
-      solids.push(m)
-      return m
-    }
-
-    const L = ARENA * 2
-    addBox(0, -ARENA, L, 5.5, 1, wallMat)
-    addBox(0, ARENA, L, 5.5, 1, wallMat)
-    addBox(-ARENA, 0, 1, 5.5, L, wallMat)
-    addBox(ARENA, 0, 1, 5.5, L, wallMat)
-    BOXES.forEach(([cx, cz, w, h, d]) => addBox(cx, cz, w, h, d, wallMat))
-
-    // Pillars with emissive caps
-    const pillarMat = new THREE.MeshStandardMaterial({
-      color: 0x0f172a,
-      emissive: 0x04182b,
-      roughness: 0.45,
-      metalness: 0.6,
-    })
-    const capMat = new THREE.MeshBasicMaterial({ color: 0x00d4ff })
-    PILLARS.forEach(([cx, cz, w]) => {
-      const h = 9
-      const geo = new THREE.BoxGeometry(w, h, w)
-      const m = new THREE.Mesh(geo, pillarMat)
-      m.position.set(cx, h / 2, cz)
-      scene.add(m)
-      solids.push(m)
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 1.15, 0.18, w * 1.15), capMat)
-      cap.position.set(cx, h + 0.1, cz)
-      scene.add(cap)
-    })
-
-    // Central raised platform (jumpable)
-    const platformMat = new THREE.MeshStandardMaterial({
-      color: 0x0b1626,
-      emissive: 0x082138,
-      roughness: 0.5,
-      metalness: 0.5,
-    })
-    const platformGeo = new THREE.CylinderGeometry(PLATFORM.r, PLATFORM.r, PLATFORM.h, 24)
-    const platform = new THREE.Mesh(platformGeo, platformMat)
-    platform.position.set(PLATFORM.x, PLATFORM.h / 2, PLATFORM.z)
-    scene.add(platform)
-    const platformRingGeo = new THREE.RingGeometry(PLATFORM.r - 0.08, PLATFORM.r, 32)
-    const platformRingMat = new THREE.MeshBasicMaterial({ color: 0x00d4ff, side: THREE.DoubleSide })
-    const platformRing = new THREE.Mesh(platformRingGeo, platformRingMat)
-    platformRing.rotation.x = -Math.PI / 2
-    platformRing.position.set(PLATFORM.x, PLATFORM.h + 0.01, PLATFORM.z)
-    scene.add(platformRing)
-
-    // -----------------------------------------------------------------
-    // Viewmodels — one per weapon. Only the active one is visible.
-    // -----------------------------------------------------------------
-    const matReceiver = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.28 })
-    const matShroud = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.65, roughness: 0.38 })
-    const matBarrel = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9, roughness: 0.22 })
-    const matAccent = new THREE.MeshBasicMaterial({ color: 0x00d4ff })
-
-    function buildCarbine() {
-      const g = new THREE.Group()
-      const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.1, 0.34), matReceiver)
-      const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.076, 0.28), matShroud)
-      handguard.position.set(0, 0.006, -0.31)
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.22, 10), matBarrel)
-      barrel.rotation.x = Math.PI / 2
-      barrel.position.set(0, 0.01, -0.52)
-      const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.038, 0.06), matBarrel)
-      muzzle.position.set(0, 0.01, -0.63)
-      const optic = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.025, 0.11), matShroud)
-      optic.position.set(0, 0.062, -0.03)
-      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.024, 0.07), matAccent)
-      lens.position.set(0, 0.082, -0.03)
-      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.15, 0.085), matShroud)
-      mag.position.set(0, -0.1, -0.14)
-      mag.rotation.x = 0.18
-      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.09, 0.2), matReceiver)
-      stock.position.set(0, -0.018, 0.22)
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.01, 0.24), matAccent)
-      rail.position.set(0, 0.047, -0.31)
-      g.add(receiver, handguard, barrel, muzzle, optic, lens, mag, stock, rail)
-      g.userData.muzzleLocal = new THREE.Vector3(0, 0.01, -0.66)
-      return g
-    }
-
-    function buildSniper() {
-      const g = new THREE.Group()
-      const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.42), matReceiver)
-      const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.08, 0.36), matShroud)
-      handguard.position.set(0, 0.005, -0.42)
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.42, 12), matBarrel)
-      barrel.rotation.x = Math.PI / 2
-      barrel.position.set(0, 0.01, -0.78)
-      const brake = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.045, 0.09), matBarrel)
-      brake.position.set(0, 0.01, -0.98)
-      const scopeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.28, 14), matShroud)
-      scopeBody.rotation.x = Math.PI / 2
-      scopeBody.position.set(0, 0.09, -0.05)
-      const scopeLens = new THREE.Mesh(new THREE.CircleGeometry(0.028, 16), matAccent)
-      scopeLens.position.set(0, 0.09, -0.19)
-      const scopeLensBack = new THREE.Mesh(new THREE.CircleGeometry(0.026, 16), matAccent)
-      scopeLensBack.rotation.y = Math.PI
-      scopeLensBack.position.set(0, 0.09, 0.09)
-      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.1, 0.08), matShroud)
-      mag.position.set(0, -0.09, -0.16)
-      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.11, 0.28), matReceiver)
-      stock.position.set(0, -0.02, 0.3)
-      const bipod = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.01, 0.01), matBarrel)
-      bipod.position.set(0, -0.04, -0.5)
-      g.add(receiver, handguard, barrel, brake, scopeBody, scopeLens, scopeLensBack, mag, stock, bipod)
-      g.userData.muzzleLocal = new THREE.Vector3(0, 0.01, -1.02)
-      return g
-    }
-
-    function buildSmg() {
-      const g = new THREE.Group()
-      const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.26), matReceiver)
-      const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.07, 0.16), matShroud)
-      handguard.position.set(0, 0.005, -0.21)
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 8), matBarrel)
-      barrel.rotation.x = Math.PI / 2
-      barrel.position.set(0, 0.01, -0.36)
-      const brake = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.03, 0.05), matBarrel)
-      brake.position.set(0, 0.01, -0.44)
-      const optic = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 0.07), matShroud)
-      optic.position.set(0, 0.055, -0.04)
-      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.018, 0.05), matAccent)
-      lens.position.set(0, 0.071, -0.04)
-      const mag = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.2, 0.07), matShroud)
-      mag.position.set(0, -0.13, -0.11)
-      mag.rotation.x = 0.08
-      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.07, 0.08), matReceiver)
-      stock.position.set(0, -0.01, 0.16)
-      const foregrip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.03), matShroud)
-      foregrip.position.set(0, -0.07, -0.24)
-      g.add(receiver, handguard, barrel, brake, optic, lens, mag, stock, foregrip)
-      g.userData.muzzleLocal = new THREE.Vector3(0, 0.01, -0.48)
-      return g
-    }
-
-    function buildShotgun() {
-      const g = new THREE.Group()
-      const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.11, 0.32), matReceiver)
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 12), matBarrel)
-      barrel.rotation.x = Math.PI / 2
-      barrel.position.set(0, 0.02, -0.5)
-      const under = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.4, 10), matShroud)
-      under.rotation.x = Math.PI / 2
-      under.position.set(0, -0.04, -0.46)
-      const brake = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.07, 0.09), matBarrel)
-      brake.position.set(0, 0.02, -0.78)
-      const pump = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.16), matShroud)
-      pump.position.set(0, -0.04, -0.34)
-      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.28), matReceiver)
-      stock.position.set(0, -0.02, 0.28)
-      const bead = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.02), matAccent)
-      bead.position.set(0, 0.065, -0.74)
-      g.add(receiver, barrel, under, brake, pump, stock, bead)
-      g.userData.muzzleLocal = new THREE.Vector3(0, 0.02, -0.82)
-      return g
-    }
-
-    const viewmodels = [buildCarbine(), buildSniper(), buildSmg(), buildShotgun()]
-    viewmodels.forEach((v, i) => {
-      v.position.set(0.24, -0.22, -0.44)
-      v.visible = i === 0
-      camera.add(v)
-    })
-
-    const flash = new THREE.PointLight(0x38bdf8, 0, 8)
-    flash.position.set(0.24, -0.12, -1.05)
-    camera.add(flash)
-
-    // -----------------------------------------------------------------
-    // Shared enemy materials/geometry — per-bot armor is created in makeEnemy.
-    // -----------------------------------------------------------------
-    const shared = {
-      skin: new THREE.MeshStandardMaterial({ color: 0xd99b78, emissive: 0x1a0c06, roughness: 0.65 }),
-      visor: new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
-      shadow: new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.45, depthWrite: false }),
-      spark: new THREE.MeshBasicMaterial({ color: 0x7dd3fc }),
-      tracerPlayer: new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }),
-      tracerEnemy: new THREE.LineBasicMaterial({ color: 0xf87171, transparent: true, opacity: 0.75 }),
-      laser: new THREE.LineBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.9 }),
-    }
-
-    const geoHead = new THREE.BoxGeometry(0.36, 0.38, 0.36)
-    const geoHelmet = new THREE.BoxGeometry(0.4, 0.16, 0.4)
-    const geoVisor = new THREE.BoxGeometry(0.34, 0.09, 0.05)
-    const geoTorso = new THREE.BoxGeometry(0.66, 0.72, 0.36)
-    const geoChest = new THREE.BoxGeometry(0.7, 0.42, 0.4)
-    const geoPack = new THREE.BoxGeometry(0.42, 0.46, 0.16)
-    const geoShoulder = new THREE.BoxGeometry(0.24, 0.18, 0.28)
-    const geoArm = new THREE.BoxGeometry(0.18, 0.62, 0.18)
-    const geoLeg = new THREE.BoxGeometry(0.22, 0.72, 0.24)
-    const geoBotGun = new THREE.BoxGeometry(0.08, 0.09, 0.42)
-    const geoShadow = new THREE.CircleGeometry(0.56, 16)
-    geoShadow.rotateX(-Math.PI / 2)
-
-    const geoSpark = new THREE.SphereGeometry(0.075, 6, 6)
-    const ray = new THREE.Raycaster()
-    const losRay = new THREE.Raycaster()
-    const center = new THREE.Vector2(0, 0)
-    const fx = []
-
-    // -----------------------------------------------------------------
-    // Game state
-    // -----------------------------------------------------------------
-    const G = {
-      state: 'menu',
-      t: 0,
-      hp: 100,
-      stamina: 100,
-      wave: 1,
-      score: 0,
-      kills: 0,
-      headshots: 0,
-      enemies: [],
-      toSpawn: 0,
-      spawnT: 0,
-      nextWaveAt: 0,
-      bannerUntil: 0,
-      banner: '',
-      swapBannerUntil: 0,
-      swapBanner: '',
-
-      // Player transform
-      yaw: 0,
-      pitch: 0,
-      px: 0,
-      pz: 24,
-      py: 0,
-      vy: 0,
-      grounded: true,
-      groundY: 0,
-      coyote: 0,
-      jumpBuffer: 0,
-
-      // Stance
-      crouchHeld: false,
-      aimHeld: false,
-      slideTimer: 0,
-      slideCooldown: 0,
-      slideVx: 0,
-      slideVz: 0,
-      rollTilt: 0,
-
-      // Weapons
-      weaponIdx: 0,
-      loaded: WEAPONS.map((w) => w.mag),
-      reserve: WEAPONS.map((w) => w.mag * 6),
-      reloadStart: 0,
-      reloadEnd: 0,
-      reloadWeapon: -1,
-      lastShotAt: -1,
-      recoil: 0,
-      aimFactor: 0,
-      scopeFactor: 0,
-      fireQueued: false,
-
-      // Camera shake / feedback
-      shake: 0,
-      hitFlinch: 0,
-      landDip: 0,
-      muzzleFlashT: 0,
-
-      // Input
-      keys: {},
-      mouseDown: false,
-      hudT: 0,
-    }
-
-    const waveCount = (w) => Math.min(18, 3 + w * 2)
-
-    const setBanner = (text, secs) => {
-      G.banner = text
-      G.bannerUntil = G.t + secs
-    }
-    const setSwapBanner = (text, secs) => {
-      G.swapBanner = text
-      G.swapBannerUntil = G.t + secs
-    }
-
-    function addTracer(startVec, endVec, isEnemy = false) {
-      const geo = new THREE.BufferGeometry().setFromPoints([startVec.clone(), endVec.clone()])
-      const mat = isEnemy ? shared.tracerEnemy : shared.tracerPlayer
-      const line = new THREE.Line(geo, mat)
-      scene.add(line)
-      fx.push({ m: line, life: 0.08, isLine: true })
-    }
-
-    function spawnSpark(point, color = 0x7dd3fc) {
-      const m = new THREE.Mesh(geoSpark, shared.spark)
-      m.position.copy(point)
-      scene.add(m)
-      fx.push({ m, life: 0.15 })
-      const l = new THREE.PointLight(color, 1.8, 4)
-      l.position.copy(point)
-      scene.add(l)
-      fx.push({ m: l, life: 0.08, isLight: true })
-    }
-
-    // -----------------------------------------------------------------
-    // Enemy factory
-    // -----------------------------------------------------------------
-    function makeEnemy(typeKey) {
-      const type = ENEMY_TYPES[typeKey]
-      const group = new THREE.Group()
-      group.scale.setScalar(type.scale)
-      const hitParts = []
-      const skinParts = []
-      const armorParts = []
-
-      const matSuit = new THREE.MeshStandardMaterial({
-        color: type.color,
-        emissive: 0x070d19,
-        roughness: 0.55,
-        metalness: 0.25,
-      })
-      const matArmor = new THREE.MeshStandardMaterial({
-        color: type.armor,
-        emissive: 0x000000,
-        roughness: 0.42,
-        metalness: 0.45,
-      })
-      const matAccent = new THREE.MeshStandardMaterial({
-        color: type.accent,
-        emissive: 0x000000,
-        roughness: 0.4,
-        metalness: 0.2,
-      })
-      const matFlash = new THREE.MeshBasicMaterial({ color: 0xffffff })
-
-      const register = (mesh, part, isSkin = false) => {
-        mesh.userData = { part }
-        hitParts.push(mesh)
-        if (isSkin) skinParts.push(mesh)
-      }
-
-      const leftLegPivot = new THREE.Group()
-      leftLegPivot.position.set(-0.17, 0.72, 0)
-      const leftLeg = new THREE.Mesh(geoLeg, matSuit)
-      leftLeg.position.y = -0.36
-      leftLegPivot.add(leftLeg)
-      register(leftLeg, 'body')
-
-      const rightLegPivot = new THREE.Group()
-      rightLegPivot.position.set(0.17, 0.72, 0)
-      const rightLeg = new THREE.Mesh(geoLeg, matSuit)
-      rightLeg.position.y = -0.36
-      rightLegPivot.add(rightLeg)
-      register(rightLeg, 'body')
-
-      const torsoGroup = new THREE.Group()
-      torsoGroup.position.set(0, 0.72, 0)
-      const torso = new THREE.Mesh(geoTorso, matSuit)
-      torso.position.y = 0.36
-      torsoGroup.add(torso)
-      register(torso, 'body')
-
-      const chest = new THREE.Mesh(geoChest, matArmor)
-      chest.position.set(0, 0.44, 0.02)
-      torsoGroup.add(chest)
-      register(chest, 'body')
-      armorParts.push(chest)
-
-      const pack = new THREE.Mesh(geoPack, matSuit)
-      pack.position.set(0, 0.42, -0.24)
-      torsoGroup.add(pack)
-      register(pack, 'body')
-
-      const headGroup = new THREE.Group()
-      headGroup.position.set(0, 0.76, 0)
-      const head = new THREE.Mesh(geoHead, shared.skin)
-      head.position.y = 0.19
-      headGroup.add(head)
-      register(head, 'head', true)
-
-      const helmet = new THREE.Mesh(geoHelmet, matArmor)
-      helmet.position.set(0, 0.34, 0)
-      headGroup.add(helmet)
-      register(helmet, 'head')
-      armorParts.push(helmet)
-
-      const visorMat = typeKey === 'marksman'
-        ? new THREE.MeshBasicMaterial({ color: 0xff4d6d })
-        : shared.visor
-      const visor = new THREE.Mesh(geoVisor, visorMat)
-      visor.position.set(0, 0.21, 0.18)
-      headGroup.add(visor)
-      register(visor, 'head')
-
-      torsoGroup.add(headGroup)
-
-      const leftArmPivot = new THREE.Group()
-      leftArmPivot.position.set(-0.44, 0.64, 0)
-      const leftShoulder = new THREE.Mesh(geoShoulder, matAccent)
-      leftShoulder.position.y = -0.05
-      const leftArm = new THREE.Mesh(geoArm, shared.skin)
-      leftArm.position.y = -0.28
-      leftArmPivot.add(leftShoulder, leftArm)
-      register(leftArm, 'body', true)
-
-      const rightArmPivot = new THREE.Group()
-      rightArmPivot.position.set(0.44, 0.64, 0)
-      const rightShoulder = new THREE.Mesh(geoShoulder, matAccent)
-      rightShoulder.position.y = -0.05
-      const rightArm = new THREE.Mesh(geoArm, shared.skin)
-      rightArm.position.set(0, -0.24, 0.1)
-      rightArm.rotation.x = -1.15
-      const botGun = new THREE.Mesh(geoBotGun, matSuit)
-      botGun.position.set(0, -0.44, 0.28)
-      rightArmPivot.add(rightShoulder, rightArm, botGun)
-      register(rightArm, 'body', true)
-
-      torsoGroup.add(leftArmPivot, rightArmPivot)
-
-      const shadow = new THREE.Mesh(geoShadow, shared.shadow)
-      shadow.position.y = 0.02
-
-      group.add(leftLegPivot, rightLegPivot, torsoGroup, shadow)
-
-      let laser = null
-      if (typeKey === 'marksman') {
-        const laserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()])
-        laser = new THREE.Line(laserGeo, shared.laser)
-        laser.visible = false
-        scene.add(laser)
-      }
-
-      let telegraph = null
-      if (typeKey === 'rusher' || typeKey === 'heavy') {
-        const tGeo = new THREE.SphereGeometry(0.9, 8, 6)
-        const tMat = new THREE.MeshBasicMaterial({
-          color: typeKey === 'rusher' ? 0xff4d6d : 0xf59e0b,
-          wireframe: true,
-          transparent: true,
-          opacity: 0,
-        })
-        telegraph = new THREE.Mesh(tGeo, tMat)
-        telegraph.position.y = 0.9
-        group.add(telegraph)
-      }
-
-      return {
-        group,
-        typeKey,
-        type,
-        parts: hitParts,
-        skinParts,
-        armorParts,
-        mats: { suit: matSuit, armor: matArmor, accent: matAccent, flash: matFlash },
-        leftLegPivot,
-        rightLegPivot,
-        leftArmPivot,
-        rightArmPivot,
-        torsoGroup,
-        headGroup,
-        shadow,
-        laser,
-        telegraph,
-      }
-    }
-
-    function pickEnemyType(wave) {
-      const r = Math.random()
-      if (wave <= 2) return 'grunt'
-      if (wave === 3) return r < 0.6 ? 'grunt' : 'rusher'
-      if (wave === 4 || wave === 5) {
-        if (r < 0.5) return 'grunt'
-        if (r < 0.8) return 'rusher'
-        return 'marksman'
-      }
-      if (wave === 6 || wave === 7) {
-        if (r < 0.35) return 'grunt'
-        if (r < 0.6) return 'rusher'
-        if (r < 0.85) return 'marksman'
-        return 'heavy'
-      }
-      if (r < 0.28) return 'grunt'
-      if (r < 0.52) return 'rusher'
-      if (r < 0.78) return 'marksman'
-      return 'heavy'
-    }
-
-    function spawnEnemy() {
-      for (let i = 0; i < 45; i++) {
-        const x = (Math.random() * 2 - 1) * (ARENA - 3)
-        const z = (Math.random() * 2 - 1) * (ARENA - 3)
-        if (blockedXZ(x, z, 0.75) || Math.hypot(x - G.px, z - G.pz) < 14) continue
-        const typeKey = pickEnemyType(G.wave)
-        const rig = makeEnemy(typeKey)
-        rig.group.position.set(x, groundHeight(x, z), z)
-        const t = rig.type
-        const elite = G.wave >= 8 && Math.random() < 0.18
-        const baseHp = t.hp * (1 + Math.min(1.2, (G.wave - 1) * 0.09)) * (elite ? 1.35 : 1)
-        const e = {
-          ...rig,
-          hp: baseHp,
-          maxHp: baseHp,
-          speed: t.speed * (elite ? 1.15 : 1),
-          damage: t.damage + Math.floor(G.wave / 3),
-          elite,
-          tactic: 'advance',
-          tacticT: 1.0 + Math.random() * 1.5,
-          cool: 0.6 + Math.random() * 0.8,
-          burstLeft: 0,
-          strafe: Math.random() < 0.5 ? 1 : -1,
-          strafeT: 0.8 + Math.random() * 1.4,
-          flankSign: Math.random() < 0.5 ? 1 : -1,
-          stridePhase: Math.random() * Math.PI * 2,
-          hitFlash: 0,
-          flashing: false,
-          stunnedT: 0,
-          telegraphT: 0,
-          attackCooldown: 0,
-          coverGoal: null,
-          coverHold: 0,
-          lastDamagedAt: -99,
-          windupAt: 0,
-          fireAnim: 0,
-        }
-        e.parts.forEach((p) => { p.userData.enemy = e })
-        scene.add(e.group)
-        G.enemies.push(e)
-        return
-      }
-    }
-
-    // -----------------------------------------------------------------
-    // Player weapon + input helpers
-    // -----------------------------------------------------------------
-    function currentWeapon() {
-      return WEAPONS[G.weaponIdx]
-    }
-
-    function startReload() {
-      const w = currentWeapon()
-      if (G.reloadEnd) return
-      if (G.loaded[G.weaponIdx] >= w.mag) return
-      if (G.reserve[G.weaponIdx] <= 0) return
-      G.reloadWeapon = G.weaponIdx
-      G.reloadStart = G.t
-      G.reloadEnd = G.t + w.reload
-      sfx(300, 0.15, 'triangle', 0.03)
-    }
-
-    function finishReload() {
-      const idx = G.reloadWeapon
-      if (idx < 0) return
-      const w = WEAPONS[idx]
-      const need = w.mag - G.loaded[idx]
-      const take = Math.min(need, G.reserve[idx])
-      G.loaded[idx] += take
-      G.reserve[idx] -= take
-      G.reloadEnd = 0
-      G.reloadStart = 0
-      G.reloadWeapon = -1
-      sfx(360, 0.08, 'triangle', 0.025)
-    }
-
-    function swapWeapon(idx) {
-      if (idx === G.weaponIdx) return
-      if (G.reloadEnd) {
-        G.reloadEnd = 0
-        G.reloadStart = 0
-        G.reloadWeapon = -1
-      }
-      G.weaponIdx = idx
-      G.aimFactor = 0
-      G.scopeFactor = 0
-      G.recoil = 0
-      viewmodels.forEach((v, i) => { v.visible = i === idx })
-      setSwapBanner(`${idx + 1} · ${WEAPONS[idx].name}`, 1.4)
-      sfx(520, 0.05, 'triangle', 0.02)
-    }
-
-    function muzzleWorldPos() {
-      const v = viewmodels[G.weaponIdx]
-      const local = v.userData.muzzleLocal || new THREE.Vector3(0, 0, -0.6)
-      return local.clone().applyMatrix4(v.matrixWorld)
-    }
-
-    function tryFire() {
-      if (G.reloadEnd) return
-      const w = currentWeapon()
-      if (G.loaded[G.weaponIdx] <= 0) {
-        startReload()
-        return
-      }
-      if (G.t - G.lastShotAt < w.fireInterval) return
-      G.loaded[G.weaponIdx] -= 1
-      G.lastShotAt = G.t
-      G.fireQueued = false
-
-      const adsScale = 1 - 0.4 * G.aimFactor
-      G.recoil = Math.min(G.recoil + w.recoil * adsScale, w.recoilMax)
-      G.shake = Math.min(0.08, G.shake + 0.02 + w.recoil * 0.5)
-      G.muzzleFlashT = 0.06
-
-      flash.color.setHex(w.muzzle)
-      flash.intensity = w.id === 'sniper' ? 3.4 : w.id === 'shotgun' ? 3.0 : 2.4
-      sfx(w.audio.freq, w.audio.dur, w.audio.type, w.audio.vol)
-
-      ray.setFromCamera(center, camera)
-      const spread =
-        G.aimFactor > 0.6 ? w.spreadAds : G.crouchHeld ? w.spreadCrouch : w.spreadHip
-      const spreadMul = G.slideTimer > 0 ? 1.6 : 1
-
-      const targets = [...solids, ...G.enemies.flatMap((e) => e.parts)]
-      const muzzlePos = muzzleWorldPos()
-
-      for (let p = 0; p < w.pellets; p++) {
-        const dir = ray.ray.direction.clone()
-        dir.x += (Math.random() - 0.5) * spread * spreadMul
-        dir.y += (Math.random() - 0.5) * spread * spreadMul
-        dir.z += (Math.random() - 0.5) * spread * spreadMul
-        dir.normalize()
-        const localRay = new THREE.Raycaster(ray.ray.origin.clone(), dir, 0.1, 90)
-        const hit = localRay.intersectObjects(targets, false)[0]
-        const endPos = hit ? hit.point : ray.ray.origin.clone().addScaledVector(dir, 70)
-        addTracer(muzzlePos, endPos, false)
-
-        if (hit) {
-          const ud = hit.object.userData
-          if (ud.enemy) {
-            const head = ud.part === 'head'
-            const dmg = w.damage * (head ? w.headMult : 1)
-            damageEnemy(ud.enemy, dmg, head, hit.point)
-          } else {
-            spawnSpark(hit.point)
-          }
-        }
-      }
-      if (G.loaded[G.weaponIdx] <= 0) startReload()
-    }
-
-    // -----------------------------------------------------------------
-    // Damage / kill / hitmarker plumbing
-    // -----------------------------------------------------------------
-    function damageEnemy(e, amount, head, point) {
-      e.hp -= amount
-      e.hitFlash = 0.12
-      const base = e.type.scale || 1
-      e.group.scale.setScalar(base * 1.05)
-      spawnSpark(point, head ? 0xff4d6d : 0x7dd3fc)
-
-      if (hitEl.current) {
-        hitEl.current.style.opacity = '1'
-        hitEl.current.dataset.head = head ? '1' : '0'
-        hitEl.current.dataset.kill = e.hp <= 0 ? '1' : '0'
-      }
-      spawnDamageNumber(point, Math.round(amount), head)
-      sfx(head ? 920 : 620, 0.06, 'triangle', 0.04, 0.06)
-
-      e.lastDamagedAt = G.t
-      if (e.hp <= 0) killEnemy(e, head)
-    }
-
-    function killEnemy(e, head) {
-      scene.remove(e.group)
-      if (e.laser) {
-        scene.remove(e.laser)
-        e.laser.geometry.dispose()
-      }
-      G.enemies = G.enemies.filter((x) => x !== e)
-      G.kills += 1
-      G.score += e.type.score + (head ? 60 : 0) + (e.elite ? 80 : 0)
-      if (head) G.headshots += 1
-      sfx(140, 0.25, 'sawtooth', 0.05)
-      pushKillFeed(`${e.elite ? 'Elite ' : ''}${e.type.label}${head ? ' · HEADSHOT' : ''}`)
-    }
-
-    function hurtPlayer(d) {
-      G.hp -= d
-      G.hitFlinch = 0.25
-      G.shake = Math.min(0.12, G.shake + 0.04)
-      if (hurtEl.current) hurtEl.current.style.opacity = '0.65'
-      sfx(110, 0.15, 'sawtooth', 0.05)
-      if (G.hp <= 0) gameOver()
-    }
-
-    function spawnDamageNumber(point, dmg, head) {
-      const layer = hudRef.current.dmgLayer
-      if (!layer) return
-      const v = point.clone().project(camera)
-      if (v.z > 1) return
-      const el = document.createElement('div')
-      el.className = `dmg-num ${head ? 'head' : ''}`
-      el.textContent = String(dmg)
-      el.style.left = `${(v.x * 0.5 + 0.5) * 100}%`
-      el.style.top = `${(-v.y * 0.5 + 0.5) * 100}%`
-      layer.appendChild(el)
-      setTimeout(() => el.remove(), 700)
-    }
-
-    function pushKillFeed(text) {
-      const feed = hudRef.current.killFeed
-      if (!feed) return
-      const el = document.createElement('div')
-      el.className = 'kill-feed-item'
-      el.textContent = text
-      feed.appendChild(el)
-      while (feed.children.length > 5) feed.removeChild(feed.firstChild)
-      setTimeout(() => el.remove(), 4000)
-    }
-
-    function gameOver() {
-      if (G.state === 'over') return
-      G.state = 'over'
-      G.mouseDown = false
-      G.aimHeld = false
-      document.exitPointerLock?.()
-      const score = Math.round(G.score)
-      const s = saved.current
-      saved.current = {
-        kills: s.kills + G.kills,
-        headshots: s.headshots + G.headshots,
-        bestWave: Math.max(s.bestWave || 0, G.wave),
-        sens: sensRef.current,
-      }
-      api.saveGame(saved.current)
-      const newBest = api.submitScore(score)
-      setResult({ score, kills: G.kills, headshots: G.headshots, wave: G.wave, newBest })
-      setPhase('over')
-    }
-
-    // -----------------------------------------------------------------
-    // Input
-    // -----------------------------------------------------------------
-    let lockRetryTimer = 0
-    const lock = (attempt = 0) => {
-      if (!canvas.requestPointerLock) {
-        setNote('Mouse capture is not supported here.')
-        return
-      }
-      try {
-        const p = canvas.requestPointerLock()
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => {
-            if (attempt < 1) {
-              clearTimeout(lockRetryTimer)
-              lockRetryTimer = window.setTimeout(() => lock(attempt + 1), 180)
-            } else {
-              setNote('Could not capture the mouse. Click the button again.')
-            }
-          })
-        }
-      } catch {
-        if (attempt < 1) {
-          clearTimeout(lockRetryTimer)
-          lockRetryTimer = window.setTimeout(() => lock(attempt + 1), 180)
-        } else {
-          setNote('Mouse capture is not supported here.')
-        }
-      }
-    }
-
-    ctl.current = {
-      start() {
-        setNote('')
-        setResult(null)
-        resetGame()
-        G.state = 'playing'
-        setPhase('playing')
-        lock()
-      },
-      resume() {
-        setNote('')
-        lock()
-      },
-      swap(idx) {
-        swapWeapon(idx)
-      },
-    }
-
-    const onLockChange = () => {
-      const locked = document.pointerLockElement === canvas
-      if (locked && G.state === 'paused') {
-        G.state = 'playing'
-        setPhase('playing')
-      } else if (!locked && G.state === 'playing') {
-        G.state = 'paused'
-        G.keys = {}
-        G.mouseDown = false
-        G.crouchHeld = false
-        G.aimHeld = false
-        setPhase('paused')
-      }
-    }
-    const onLockError = () => setNote('Could not capture the mouse. Click the button again.')
-
-    const onMouseMove = (e) => {
-      if (document.pointerLockElement !== canvas || G.state !== 'playing') return
-      const w = currentWeapon()
-      const aimMult = G.aimHeld ? (w.scope ? 0.35 : 0.65) : 1
-      const k = 0.0021 * sensRef.current * aimMult
-      G.yaw -= e.movementX * k
-      G.pitch = clamp(G.pitch - e.movementY * k, -1.45, 1.45)
-    }
-    const onMouseDown = (e) => {
-      if (G.state !== 'playing') return
-      if (e.button === 0) {
-        G.mouseDown = true
-        G.fireQueued = true
-      }
-      if (e.button === 2) G.aimHeld = true
-    }
-    const onMouseUp = (e) => {
-      if (e.button === 0) G.mouseDown = false
-      if (e.button === 2) G.aimHeld = false
-    }
-    const onWheel = (e) => {
-      if (G.state !== 'playing') return
-      if (e.deltaY === 0) return
-      const dir = e.deltaY > 0 ? 1 : -1
-      const next = (G.weaponIdx + dir + WEAPONS.length) % WEAPONS.length
-      swapWeapon(next)
-      e.preventDefault()
-    }
-    const onKeyDown = (e) => {
-      if (G.state !== 'playing') return
-      if (
-        ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC', 'ControlLeft', 'KeyQ', 'KeyE'].includes(
-          e.code,
-        )
-      ) {
-        e.preventDefault()
-      }
-      G.keys[e.code] = true
-      if (e.code === 'Space') G.jumpBuffer = 0.12
-      else if (e.code === 'KeyC' || e.code === 'ControlLeft') G.crouchHeld = true
-      else if (e.code === 'KeyQ' || e.code === 'KeyE') G.aimHeld = true
-      else if (e.code === 'KeyR') startReload()
-      else if (e.code === 'Digit1') swapWeapon(0)
-      else if (e.code === 'Digit2') swapWeapon(1)
-      else if (e.code === 'Digit3') swapWeapon(2)
-      else if (e.code === 'Digit4') swapWeapon(3)
-    }
-    const onKeyUp = (e) => {
-      G.keys[e.code] = false
-      if (e.code === 'KeyC' || e.code === 'ControlLeft') G.crouchHeld = false
-      if (e.code === 'KeyQ' || e.code === 'KeyE') G.aimHeld = false
-      if (e.code === 'Space') {
-        if (G.vy > 2.6) G.vy *= 0.45
-      }
-    }
-    const noMenu = (e) => e.preventDefault()
-
-    document.addEventListener('pointerlockchange', onLockChange)
-    document.addEventListener('pointerlockerror', onLockError)
-    document.addEventListener('mousemove', onMouseMove)
-    canvas.addEventListener('mousedown', onMouseDown)
-    canvas.addEventListener('contextmenu', noMenu)
-    canvas.addEventListener('wheel', onWheel, { passive: false })
-    window.addEventListener('mouseup', onMouseUp)
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('keyup', onKeyUp)
-
-    // -----------------------------------------------------------------
-    // Resize
-    // -----------------------------------------------------------------
-    let pendingResize = 0
-    const applySize = () => {
-      const w = host.clientWidth || 0
-      const h = host.clientHeight || 0
-      if (w > 0 && h > 0) {
-        renderer.setSize(w, h, false)
-        camera.aspect = w / h
-        camera.updateProjectionMatrix()
-      } else {
-        pendingResize = requestAnimationFrame(applySize)
-      }
-    }
-    const resize = () => {
-      cancelAnimationFrame(pendingResize)
-      pendingResize = requestAnimationFrame(applySize)
-    }
-    const ro = new ResizeObserver(resize)
-    ro.observe(host)
-    window.addEventListener('astralaunch:resize', resize)
-    window.addEventListener('resize', resize)
-    resize()
-
-    // -----------------------------------------------------------------
-    // Game loop
-    // -----------------------------------------------------------------
-    const dir = new THREE.Vector3()
-    const origin = new THREE.Vector3()
-    const target = new THREE.Vector3()
-    let last = performance.now()
-    let raf = 0
-
-    function resolveHorizontal(dx, dz, radius = 0.42) {
-      if (!blockedXZ(G.px + dx, G.pz, radius)) G.px += dx
-      if (!blockedXZ(G.px, G.pz + dz, radius)) G.pz += dz
-    }
-
-    function stepJumpBufferAndGround(dt) {
-      const gy = groundHeight(G.px, G.pz)
-      G.groundY = gy
-      if (G.py <= gy + 0.0001 && G.vy <= 0) {
-        G.py = gy
-        G.vy = 0
-        if (!G.grounded) {
-          G.landDip = 0.09
-          sfx(160, 0.06, 'sine', 0.02)
-        }
-        G.grounded = true
-        G.coyote = 0.12
-      } else {
-        G.grounded = false
-        G.coyote = Math.max(0, G.coyote - dt)
-      }
-      G.jumpBuffer = Math.max(0, G.jumpBuffer - dt)
-
-      if (G.jumpBuffer > 0 && (G.grounded || G.coyote > 0) && G.slideTimer <= 0) {
-        G.vy = 7.4
-        G.grounded = false
-        G.coyote = 0
-        G.jumpBuffer = 0
-        sfx(220, 0.09, 'sine', 0.03)
-      }
-
-      if (!G.grounded || G.py > gy + 0.0001) {
-        G.vy -= 19.5 * dt
-        G.py += G.vy * dt
-        if (G.py < gy) {
-          G.py = gy
-          G.vy = 0
-        }
-      }
-    }
-
-    function update(dt) {
-      G.t += dt
-      G.shake = Math.max(0, G.shake - dt * 0.9)
-      G.hitFlinch = Math.max(0, G.hitFlinch - dt * 3.2)
-      G.landDip = Math.max(0, G.landDip - dt * 3.0)
-      G.muzzleFlashT = Math.max(0, G.muzzleFlashT - dt)
-
-      if (G.reloadEnd && G.t >= G.reloadEnd) finishReload()
-
-      const k = G.keys
-      const f = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0)
-      const s = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0)
-      const moving = !!(f || s)
-      const wantsSprint =
-        !!(k.ShiftLeft || k.ShiftRight) && moving && !G.crouchHeld && !G.aimHeld && G.slideTimer <= 0 && G.stamina > 3
-
-      G.slideCooldown = Math.max(0, G.slideCooldown - dt)
-
-      const w = currentWeapon()
-      const canAim = !G.reloadEnd && G.slideTimer <= 0
-      const targetAim = G.aimHeld && canAim ? 1 : 0
-      G.aimFactor += (targetAim - G.aimFactor) * Math.min(1, dt * 12)
-      const targetScope = w.scope && G.aimHeld && canAim ? 1 : 0
-      G.scopeFactor += (targetScope - G.scopeFactor) * Math.min(1, dt * 8)
-
-      const desiredFov = baseFov + (w.adsFov - baseFov) * G.aimFactor
-      if (Math.abs(camera.fov - desiredFov) > 0.05) {
-        camera.fov = desiredFov
-        camera.updateProjectionMatrix()
-      }
-
-      if (G.slideTimer > 0) {
-        G.slideTimer = Math.max(0, G.slideTimer - dt)
-        const factor = G.slideTimer / 0.52
-        resolveHorizontal(G.slideVx * factor * dt, G.slideVz * factor * dt, 0.4)
-        G.rollTilt += (-0.09 - G.rollTilt) * Math.min(1, dt * 16)
-        G.stamina = Math.max(0, G.stamina - 18 * dt)
-      } else {
-        G.rollTilt += (0 - G.rollTilt) * Math.min(1, dt * 14)
-        if (wantsSprint) G.stamina = Math.max(0, G.stamina - 24 * dt)
-        else G.stamina = Math.min(100, G.stamina + (G.crouchHeld ? 22 : 16) * dt)
-
-        if (moving) {
-          const baseSpeed = wantsSprint ? 9.2 : G.aimHeld ? 4.1 : G.crouchHeld ? 3.2 : 5.6
-          const sp = (baseSpeed * dt) / Math.hypot(f, s)
-          const sin = Math.sin(G.yaw)
-          const cos = Math.cos(G.yaw)
-          resolveHorizontal((-sin * f + cos * s) * sp, (-cos * f - sin * s) * sp, 0.42)
-        }
-      }
-
-      if (!G.grounded && moving) {
-        const sp = (4.2 * 0.35 * dt) / Math.hypot(f, s)
-        const sin = Math.sin(G.yaw)
-        const cos = Math.cos(G.yaw)
-        resolveHorizontal((-sin * f + cos * s) * sp, (-cos * f - sin * s) * sp, 0.42)
-      }
-
-      stepJumpBufferAndGround(dt)
-
-      if (
-        G.grounded &&
-        !G.reloadEnd &&
-        (k.ShiftLeft || k.ShiftRight) &&
-        moving &&
-        G.slideTimer <= 0 &&
-        G.slideCooldown <= 0 &&
-        G.stamina >= 18 &&
-        G.crouchHeld
-      ) {
-        const len = Math.hypot(f, s) || 1
-        const sin = Math.sin(G.yaw)
-        const cos = Math.cos(G.yaw)
-        G.slideVx = ((-sin * f + cos * s) / len) * 14.5
-        G.slideVz = ((-cos * f - sin * s) / len) * 14.5
-        G.slideTimer = 0.52
-        G.slideCooldown = 0.85
-        G.stamina = Math.max(0, G.stamina - 18)
-        sfx(160, 0.14, 'triangle', 0.035)
-      }
-
-      const eyeBase = G.py + 1.6
-      const eyeTarget =
-        G.slideTimer > 0 ? G.py + 0.85 : G.crouchHeld ? G.py + 1.05 : eyeBase
-      camera.position.y += (eyeTarget - camera.position.y) * Math.min(1, dt * 16)
-      camera.position.y -= G.landDip * 0.4
-
-      const wantsFire = w.auto ? G.mouseDown : G.fireQueued
-      if (wantsFire && !G.reloadEnd && G.t - G.lastShotAt >= w.fireInterval) {
-        tryFire()
-        if (!w.auto) G.fireQueued = false
-      }
-      G.recoil = Math.max(0, G.recoil - dt * 0.30)
-      flash.intensity = Math.max(0, flash.intensity - dt * 32)
-
-      if (G.nextWaveAt && G.t >= G.nextWaveAt) {
-        G.nextWaveAt = 0
-        G.toSpawn = waveCount(G.wave)
-        setBanner(`Wave ${G.wave}`, 2.4)
-      }
-      if (G.toSpawn > 0) {
-        G.spawnT -= dt
-        if (G.spawnT <= 0 && G.enemies.length < MAX_ENEMIES) {
-          spawnEnemy()
-          G.toSpawn -= 1
-          G.spawnT = 0.75
-        }
-      } else if (!G.nextWaveAt && G.enemies.length === 0 && G.t > 3) {
-        G.score += 150 * G.wave
-        G.hp = Math.min(100, G.hp + 25)
-        G.stamina = 100
-        WEAPONS.forEach((wp, i) => {
-          G.loaded[i] = wp.mag
-          G.reserve[i] = wp.mag * 6
-        })
-        G.reloadEnd = 0
-        G.reloadWeapon = -1
-        G.wave += 1
-        G.nextWaveAt = G.t + 2.8
-        setBanner(`Wave ${G.wave}`, 2.5)
-      }
-
-      const playerSpeed =
-        Math.hypot(
-          (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0),
-          (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0),
-        ) * (G.slideTimer > 0 ? 14.5 : 5.6)
-
-      for (const e of G.enemies) {
-        updateEnemy(e, dt, playerSpeed)
-        if (G.state === 'over') return
-      }
-    }
-
-    function pickCoverCandidate(e) {
-      const cx = e.group.position.x
-      const cz = e.group.position.z
-      const offsets = [
-        [1.8, 0],
-        [-1.8, 0],
-        [0, 1.8],
-        [0, -1.8],
-        [1.3, 1.3],
-        [-1.3, -1.3],
-      ]
-      for (const [ox, oz] of offsets) {
-        const nx = cx + ox
-        const nz = cz + oz
-        if (blockedXZ(nx, nz, 0.46)) continue
-        origin.set(nx, 1.5, nz)
-        dir.set(G.px - origin.x, 1.4 - origin.y, G.pz - origin.z)
-        const len = dir.length()
-        if (len < 0.001) continue
-        dir.normalize()
-        losRay.set(origin, dir)
-        losRay.far = len
-        if (losRay.intersectObjects(solids, false).length > 0) {
-          return new THREE.Vector3(nx, 0, nz)
-        }
-      }
-      return null
-    }
-
-    function resolveHorizontalForEnemy(e, dx, dz) {
-      const ex = e.group.position.x
-      const ez = e.group.position.z
-      if (!blockedXZ(ex + dx, ez, 0.46)) e.group.position.x += dx
-      if (!blockedXZ(e.group.position.x, ez + dz, 0.46)) e.group.position.z += dz
-      e.group.position.y = groundHeight(e.group.position.x, e.group.position.z)
-    }
-
-    function updateEnemy(e, dt, playerSpeed) {
-      const ex = e.group.position.x
-      const ez = e.group.position.z
-      const dx = G.px - ex
-      const dz = G.pz - ez
-      const dist = Math.hypot(dx, dz) || 1
-      const toPlayerX = dx / dist
-      const toPlayerZ = dz / dist
-      const perpX = -toPlayerZ * e.strafe
-      const perpZ = toPlayerX * e.strafe
-
-      e.group.rotation.y = Math.atan2(dx, dz)
-      const baseScale = e.type.scale || 1
-      e.group.scale.lerp(target.set(baseScale, baseScale, baseScale), 0.25)
-
-      if (e.hitFlash > 0) {
-        e.hitFlash = Math.max(0, e.hitFlash - dt)
-        if (!e.flashing) {
-          e.flashing = true
-          e.armorParts.forEach((m) => { m.material = e.mats.flash })
-        }
-      } else if (e.flashing) {
-        e.flashing = false
-        e.armorParts.forEach((m) => { m.material = e.mats.armor })
-      }
-
-      e.stunnedT = Math.max(0, e.stunnedT - dt)
-      e.attackCooldown = Math.max(0, e.attackCooldown - dt)
-
-      e.tacticT -= dt
-      if (e.tacticT <= 0) {
-        e.tacticT = 0.9 + Math.random() * 1.4
-        const sinceDamage = G.t - e.lastDamagedAt
-        if (sinceDamage < 1.5) {
-          e.tactic = Math.random() < 0.6 ? 'flank' : 'retreat'
-          e.coverGoal = pickCoverCandidate(e)
-        } else if (e.typeKey === 'rusher' && dist > 8) {
-          e.tactic = 'advance'
-        } else if (dist < 5.5) {
-          e.tactic = 'retreat'
-        } else if (dist > 22 && e.typeKey !== 'marksman') {
-          e.tactic = 'advance'
-        } else {
-          e.tactic = Math.random() < 0.6 ? 'flank' : 'strafe'
-          if (e.typeKey === 'heavy' && Math.random() < 0.4) e.tactic = 'strafe'
-        }
-      }
-
-      e.strafeT -= dt
-      if (e.strafeT <= 0) {
-        e.strafe *= -1
-        e.strafeT = 0.8 + Math.random() * 1.3
-      }
-
-      let dirX = 0
-      let dirZ = 0
-      if (e.coverGoal && e.coverHold <= 0) {
-        const cx = e.coverGoal.x - ex
-        const cz = e.coverGoal.z - ez
-        const cl = Math.hypot(cx, cz)
-        if (cl < 0.4) {
-          e.coverGoal = null
-          e.coverHold = 1.2 + Math.random()
-        } else {
-          dirX = cx / cl
-          dirZ = cz / cl
-        }
-      } else if (e.coverHold > 0) {
-        e.coverHold = Math.max(0, e.coverHold - dt)
-        dirX = perpX * 0.4
-        dirZ = perpZ * 0.4
-      } else if (e.tactic === 'advance') {
-        const flankPush = e.typeKey === 'rusher' ? 0.45 * e.flankSign : 0.15 * e.flankSign
-        dirX = toPlayerX + perpX * flankPush
-        dirZ = toPlayerZ + perpZ * flankPush
-      } else if (e.tactic === 'retreat') {
-        dirX = -toPlayerX * 0.85 + perpX * 0.5
-        dirZ = -toPlayerZ * 0.85 + perpZ * 0.5
-      } else if (e.tactic === 'flank') {
-        const radial = dist > 14 ? 0.5 : dist < 7 ? -0.4 : 0.05
-        dirX = toPlayerX * radial + perpX * 0.95
-        dirZ = toPlayerZ * radial + perpZ * 0.95
-      } else {
-        const radial = dist > 12 ? 0.35 : dist < 6 ? -0.3 : 0
-        dirX = toPlayerX * radial + perpX * 0.85
-        dirZ = toPlayerZ * radial + perpZ * 0.85
-      }
-
-      if (e.typeKey === 'rusher') {
-        if (e.telegraphT > 0) {
-          e.telegraphT = Math.max(0, e.telegraphT - dt)
-          if (e.telegraph?.material) {
-            e.telegraph.material.opacity = 0.45 * Math.sin((G.t - e.windupAt) * 20) + 0.55
-          }
-          dirX = 0
-          dirZ = 0
-          if (e.telegraphT <= 0) {
-            const lungeSpeed = 12
-            resolveHorizontalForEnemy(e, toPlayerX * lungeSpeed * dt, toPlayerZ * lungeSpeed * dt)
-            if (dist < 1.8) hurtPlayer(e.damage * 1.6)
-            if (e.telegraph) e.telegraph.material.opacity = 0
-            e.attackCooldown = 1.8
-            e.stunnedT = 0.35
-          }
-        } else if (dist < 5 && e.attackCooldown <= 0) {
-          e.telegraphT = 0.55
-          e.windupAt = G.t
-        }
-      }
-
-      if (e.typeKey === 'heavy') {
-        if (e.telegraphT > 0) {
-          e.telegraphT = Math.max(0, e.telegraphT - dt)
-          if (e.telegraph?.material) {
-            e.telegraph.material.opacity = 0.4 * Math.sin((G.t - e.windupAt) * 16) + 0.5
-          }
-          dirX = 0
-          dirZ = 0
-          if (e.telegraphT <= 0) {
-            if (dist < 3.6) hurtPlayer(e.damage * 1.2)
-            if (e.telegraph) e.telegraph.material.opacity = 0
-            e.attackCooldown = 2.4
-          }
-        } else if (dist < 3.2 && e.attackCooldown <= 0) {
-          e.telegraphT = 0.7
-          e.windupAt = G.t
-        }
-      }
-
-      const mLen = Math.hypot(dirX, dirZ)
-      if (mLen > 0.001) {
-        dirX /= mLen
-        dirZ /= mLen
-        resolveHorizontalForEnemy(e, dirX * e.speed * dt, dirZ * e.speed * dt)
-      }
-
-      const actualSpeed =
-        Math.hypot(e.group.position.x - ex, e.group.position.z - ez) / Math.max(dt, 0.001)
-      const moveRatio = Math.min(1, actualSpeed / Math.max(0.1, e.speed))
-      e.stridePhase += dt * (4.5 + actualSpeed * 2.2)
-      const swing = Math.sin(e.stridePhase) * 0.62 * moveRatio
-
-      e.leftLegPivot.rotation.x = swing
-      e.rightLegPivot.rotation.x = -swing
-      e.leftArmPivot.rotation.x = -swing * 0.65 - 0.15
-      e.rightArmPivot.rotation.x = -0.35 + swing * 0.25
-      e.torsoGroup.position.y = 0.72 + Math.abs(Math.cos(e.stridePhase)) * 0.04 * moveRatio
-      e.torsoGroup.rotation.z = -e.strafe * 0.06 * moveRatio
-      e.headGroup.rotation.y = Math.sin(e.stridePhase * 0.5) * 0.14
-      e.fireAnim = Math.max(0, e.fireAnim - dt)
-
-      if (e.laser) {
-        if (e.typeKey === 'marksman' && e.cool <= 0.65 && dist < e.type.range) {
-          e.laser.visible = true
-          const pos = e.laser.geometry.attributes.position
-          pos.setXYZ(0, e.group.position.x, 1.55, e.group.position.z)
-          pos.setXYZ(1, G.px, camera.position.y, G.pz)
-          pos.needsUpdate = true
-        } else {
-          e.laser.visible = false
-        }
-      }
-
-      e.cool -= dt
-      if (
-        e.cool <= 0 &&
-        dist < e.type.range &&
-        e.stunnedT <= 0 &&
-        e.telegraphT <= 0 &&
-        e.typeKey !== 'rusher'
-      ) {
-        origin.set(e.group.position.x, 1.5, e.group.position.z)
-        dir.set(G.px - origin.x, camera.position.y - origin.y, G.pz - origin.z)
-        const len = dir.length()
-        dir.normalize()
-        losRay.set(origin, dir)
-        losRay.far = len
-        const blockedLOS = losRay.intersectObjects(solids, false).length > 0
-
-        if (blockedLOS) {
-          e.cool = 0.3
-          if (!e.coverGoal && G.t - e.lastDamagedAt < 2.0) {
-            e.coverGoal = pickCoverCandidate(e)
-          }
-        } else {
-          if (e.burstLeft <= 0) {
-            e.burstLeft =
-              e.type.burst[0] +
-              Math.floor(Math.random() * (e.type.burst[1] - e.type.burst[0] + 1))
-            e.cool =
-              (e.type.fireEvery[0] + Math.random() * (e.type.fireEvery[1] - e.type.fireEvery[0])) * 0.9
-          } else {
-            e.burstLeft -= 1
-            e.cool = e.typeKey === 'smg' ? 0.16 : 0.18
-          }
-          e.rightArmPivot.rotation.x = -0.75
-          e.fireAnim = 0.15
-          sfx(e.typeKey === 'marksman' ? 180 : 240, 0.07, 'square', 0.018)
-
-          const spread = 0.55
-          const hitEnd = new THREE.Vector3(
-            G.px + (Math.random() - 0.5) * spread,
-            camera.position.y - 0.3 + (Math.random() - 0.5) * 0.4,
-            G.pz + (Math.random() - 0.5) * spread,
-          )
-          addTracer(origin, hitEnd, true)
-
-          const slidePenalty = G.slideTimer > 0 ? 0.18 : G.crouchHeld ? 0.06 : 0
-          const movePenalty = Math.min(0.22, playerSpeed * 0.02)
-          const chance = clamp(
-            e.type.accuracy - dist * 0.011 - slidePenalty - movePenalty,
-            0.06,
-            0.72,
-          )
-          if (Math.random() < chance) hurtPlayer(e.damage)
-        }
-      }
-    }
-
-    // -----------------------------------------------------------------
-    // Frame render
-    // -----------------------------------------------------------------
-    function frame(now) {
-      raf = requestAnimationFrame(frame)
-      const dt = Math.min(0.05, (now - last) / 1000)
-      last = now
-
-      if (G.state === 'playing') update(dt)
-      else {
-        G.t += dt
-        flash.intensity = Math.max(0, flash.intensity - dt * 32)
-      }
-
-      for (let i = fx.length - 1; i >= 0; i--) {
-        fx[i].life -= dt
-        if (fx[i].life <= 0) {
-          const entry = fx[i]
-          scene.remove(entry.m)
-          if (entry.isLine) entry.m.geometry.dispose()
-          if (entry.isLight) entry.m.dispose?.()
-          fx.splice(i, 1)
-        }
-      }
-      if (hitEl.current) {
-        hitEl.current.style.opacity = String(
-          Math.max(0, parseFloat(hitEl.current.style.opacity || '0') - dt * 6),
-        )
-      }
-      if (hurtEl.current) {
-        hurtEl.current.style.opacity = String(
-          Math.max(0, parseFloat(hurtEl.current.style.opacity || '0') - dt * 1.5),
-        )
-      }
-
-      camera.position.x = G.px
-      camera.position.z = G.pz
-      camera.rotation.y = G.yaw
-      camera.rotation.x =
-        G.pitch + G.recoil * (1 - G.aimFactor * 0.45) + G.hitFlinch * 0.06
-      camera.rotation.z = G.rollTilt
-
-      if (G.shake > 0) {
-        const s = G.shake
-        camera.position.x += (Math.random() - 0.5) * s
-        camera.position.y += (Math.random() - 0.5) * s
-        camera.rotation.z += (Math.random() - 0.5) * s * 0.25
-      }
-
-      rotatingRim.position.x = Math.sin(G.t * 0.3) * 12
-      rotatingRim.position.z = Math.cos(G.t * 0.3) * 12
-      rotatingRim.intensity = 2.0 + Math.sin(G.t * 0.7) * 0.4
-
-      const w = currentWeapon()
-      const v = viewmodels[G.weaponIdx]
-      const ads = G.aimFactor
-      const scoped = G.scopeFactor
-      const hipX = 0.24
-      const hipY = (G.crouchHeld || G.slideTimer > 0 ? -0.18 : -0.22) - G.recoil * 0.2
-      const hipZ = -0.44 + G.recoil * 1.5
-      const adsX = 0
-      const adsY = (w.scope ? -0.05 : -0.078) - G.recoil * 0.08
-      const adsZ = (w.scope ? -0.28 : -0.34) + G.recoil * 1.1
-
-      v.position.x = hipX + (adsX - hipX) * ads
-      v.position.y = hipY + (adsY - hipY) * ads
-      v.position.z = hipZ + (adsZ - hipZ) * ads
-      v.rotation.x = G.recoil * 0.65
-      v.rotation.y = (1 - ads) * 0.05
-      v.visible = !(w.scope && scoped > 0.85)
-
-      if (G.state === 'playing') {
-        G.hudT += dt
-        if (G.hudT > 0.06) {
-          G.hudT = 0
-          const reloading = !!G.reloadEnd
-          const reloadProgress = reloading
-            ? clamp((G.t - G.reloadStart) / (G.reloadEnd - G.reloadStart || 1), 0, 1)
-            : 0
-          setHud({
-            hp: Math.max(0, Math.round(G.hp)),
-            stamina: Math.round(G.stamina),
-            ammo: G.loaded[G.weaponIdx],
-            magSize: WEAPONS[G.weaponIdx].mag,
-            weaponName: WEAPONS[G.weaponIdx].name,
-            reloadProgress,
-            reloading,
-            sliding: G.slideTimer > 0,
-            crouching: G.crouchHeld,
-            aiming: G.aimFactor > 0.55,
-            scoped: w.scope && G.scopeFactor > 0.85,
-            holdingBreath: false,
-            wave: G.wave,
-            score: Math.round(G.score),
-            kills: G.kills,
-            banner: G.t < G.bannerUntil ? G.banner : '',
-            swapBanner: G.t < G.swapBannerUntil ? G.swapBanner : '',
-            lowAmmo: G.loaded[G.weaponIdx] <= Math.ceil(WEAPONS[G.weaponIdx].mag * 0.2),
-          })
-        }
-      }
-      renderer.render(scene, camera)
-    }
-    raf = requestAnimationFrame(frame)
-
-    // -----------------------------------------------------------------
-    // Reset & teardown
-    // -----------------------------------------------------------------
-    function resetGame() {
-      G.enemies.forEach((e) => {
-        scene.remove(e.group)
-        if (e.laser) {
-          scene.remove(e.laser)
-          e.laser.geometry.dispose()
-        }
-      })
-      Object.assign(G, {
-        t: 0,
-        hp: 100,
-        stamina: 100,
-        wave: 1,
-        score: 0,
-        kills: 0,
-        headshots: 0,
-        enemies: [],
-        toSpawn: 0,
-        spawnT: 0,
-        nextWaveAt: 1.4,
-        px: 0,
-        pz: 24,
-        py: 0,
-        vy: 0,
-        grounded: true,
-        groundY: 0,
-        coyote: 0,
-        jumpBuffer: 0,
-        crouchHeld: false,
-        aimHeld: false,
-        slideTimer: 0,
-        slideCooldown: 0,
-        slideVx: 0,
-        slideVz: 0,
-        rollTilt: 0,
-        weaponIdx: 0,
-        loaded: WEAPONS.map((wp) => wp.mag),
-        reserve: WEAPONS.map((wp) => wp.mag * 6),
-        reloadStart: 0,
-        reloadEnd: 0,
-        reloadWeapon: -1,
-        lastShotAt: -1,
-        recoil: 0,
-        aimFactor: 0,
-        scopeFactor: 0,
-        fireQueued: false,
-        shake: 0,
-        hitFlinch: 0,
-        landDip: 0,
-        muzzleFlashT: 0,
-        keys: {},
-        mouseDown: false,
-        hudT: 0,
-        yaw: 0,
-        pitch: 0,
-      })
-      viewmodels.forEach((v, i) => { v.visible = i === 0 })
-      camera.position.set(0, 1.6, 24)
-      setBanner('Wave 1', 2.2)
-    }
-
-    return () => {
-      cancelAnimationFrame(raf)
-      cancelAnimationFrame(pendingResize)
-      clearTimeout(lockRetryTimer)
-      ro.disconnect()
-      document.removeEventListener('pointerlockchange', onLockChange)
-      document.removeEventListener('pointerlockerror', onLockError)
-      document.removeEventListener('mousemove', onMouseMove)
-      canvas.removeEventListener('mousedown', onMouseDown)
-      canvas.removeEventListener('contextmenu', noMenu)
-      canvas.removeEventListener('wheel', onWheel)
-      window.removeEventListener('mouseup', onMouseUp)
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('keyup', onKeyUp)
-      window.removeEventListener('resize', resize)
-      window.removeEventListener('astralaunch:resize', resize)
-      if (document.pointerLockElement === canvas) document.exitPointerLock?.()
-      scene.traverse((o) => {
-        o.geometry?.dispose?.()
-        const m = o.material
-        if (Array.isArray(m)) m.forEach((x) => x.dispose())
-        else m?.dispose?.()
-      })
-      viewmodels.forEach((vm) => { if (vm.parent) vm.parent.remove(vm) })
-      renderer.dispose()
-      canvas.remove()
-      actx?.close?.()
-      actx = null
-    }
-  }, [api])
-
-  const lifetime = saved.current
-
-  // Refs that hand engine-poked DOM nodes back to the effect above.
-  const attachDmg = (el) => { hudRef.current.dmgLayer = el }
-  const attachFeed = (el) => { hudRef.current.killFeed = el }
-  const attachHit = (el) => {
-    hudRef.current.hitmarker = el
-    hitEl.current = el
-  }
-
-  return (
-    <div className="fps">
-      <div className="fps-view" ref={mountRef} />
-      <div className="fps-dmg-layer" ref={attachDmg} aria-hidden="true" />
-      <div className="fps-kill-feed" ref={attachFeed} aria-hidden="true" />
-      {phase === 'playing' && (
-        <div className="fps-hud" aria-hidden="true">
-          {hud.scoped && (
-            <div className="fps-scope">
-              <div className="fps-scope-ring" />
-              <div className="fps-scope-cross">
-                <i /><i /><i /><i />
-              </div>
-            </div>
-          )}
-          <div className="fps-top">
-            <span>Wave <b>{hud.wave}</b></span>
-            <span>Score <b>{hud.score}</b></span>
-            <span>Kills <b>{hud.kills}</b></span>
-            <span>Stamina <b>{hud.stamina}%</b></span>
-          </div>
-          {hud.banner && <div className="fps-banner">{hud.banner}</div>}
-          {hud.swapBanner && !hud.banner && <div className="fps-swap-banner">{hud.swapBanner}</div>}
-          {!hud.scoped && (
-            <div className={`crosshair ${hud.aiming ? 'aiming' : ''}`}><i /><i /><i /><i /></div>
-          )}
-          {hud.reloading && (
-            <div className="fps-reload">
-              <div className="fps-reload-bar">
-                <span style={{ transform: `scaleX(${hud.reloadProgress})` }} />
-              </div>
-              <small>Reloading</small>
-            </div>
-          )}
-          <div className="fps-bottom">
-            <div className="hp"><span style={{ width: `${hud.hp}%` }} /><em>{hud.hp}</em></div>
-            <div className={`ammo ${hud.lowAmmo ? 'low' : ''}`}>
-              <small>{hud.weaponName}</small>
-              {hud.reloading ? 'Reloading' : `${hud.ammo} / ${hud.magSize}`}
-              {hud.aiming && !hud.scoped ? ' · ADS' : ''}
-              {hud.scoped ? ' · SCOPED' : ''}
-              {hud.sliding ? ' · SLIDE' : hud.crouching ? ' · CROUCH' : ''}
-            </div>
-          </div>
-          <div className="fps-hotbar" role="presentation">
-            {WEAPONS.map((w, i) => (
-              <button
-                key={w.id}
-                type="button"
-                className={`fps-slot ${w.name === hud.weaponName ? 'active' : ''}`}
-                onClick={() => ctl.current.swap(i)}
-                title={`${i + 1}: ${w.name}`}
-              >
-                <small>{i + 1}</small>
-                <b>{w.short}</b>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      <div ref={hurtEl} className="fps-hurt" />
-      <div ref={attachHit} className="fps-hit" />
-      {phase !== 'playing' && (
-        <div className="overlay fps-menu">
-          {phase === 'over' && result ? (
-            <>
-              <h3>Down at wave {result.wave}</h3>
-              <p>
-                {result.score} points, {result.kills} kills, {result.headshots} headshots.
-                {result.newBest ? ' New personal best!' : ''}
-              </p>
-            </>
-          ) : phase === 'paused' ? (
-            <h3>Paused</h3>
-          ) : (
-            <>
-              <h3>Astra Strike</h3>
-              <p>Four weapons, smarter bots, sliding, jumping, and a sniper scope. Survive the waves.</p>
-            </>
-          )}
-          {note && <p className="hint bad">{note}</p>}
-          {noPointer ? (
-            <p className="hint bad">Astra Strike needs a mouse and keyboard. Open it on a desktop or laptop.</p>
-          ) : (
-            <button className="btn primary" onClick={() => (phase === 'paused' ? ctl.current.resume() : ctl.current.start())}>
-              {phase === 'paused' ? 'Resume' : phase === 'over' ? 'Deploy again' : 'Deploy'}
-            </button>
-          )}
-          <ul className="keys">
-            <li><kbd>W A S D</kbd> move, <kbd>Space</kbd> jump, <kbd>Shift</kbd> sprint</li>
-            <li><kbd>C</kbd>/<kbd>Ctrl</kbd> crouch (hold sprint to slide)</li>
-            <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> or scroll — swap weapon</li>
-            <li><kbd>Right-Click</kbd>/<kbd>Q</kbd>/<kbd>E</kbd> aim · <kbd>Left-Click</kbd> fire</li>
-            <li><kbd>R</kbd> reload, <kbd>Esc</kbd> pause</li>
-          </ul>
-          <label className="slider">
-            Sensitivity {sens.toFixed(1)}
-            <input type="range" min="0.3" max="2.5" step="0.1" value={sens} onChange={(e) => setSens(parseFloat(e.target.value))} />
-          </label>
-          {lifetime.kills > 0 && (
-            <p className="hint">Career: {lifetime.kills} kills, {lifetime.headshots} headshots, best wave {lifetime.bestWave}.</p>
-          )}
-        </div>
-      )}
-    </div>
-  )
+.app { gap: 0; }
+.page { padding-top: 1.5rem; }
+.topbar { border-bottom-color: transparent; }
+.footer { border-top-color: rgba(28, 37, 51, 0.7); }
+.status-chip { border-radius: 999px; text-transform: none; letter-spacing: 0.01em; font: 500 0.8rem var(--body); background: rgba(14, 19, 27, 0.7); }
+.status-chip.on { color: var(--neon); border-color: rgba(0, 212, 255, 0.35); }
+.pill { border-radius: 999px; padding: 0.15rem 0.7rem; background: rgba(14, 19, 27, 0.6); }
+.pill.cyan { color: var(--neon); border-color: rgba(0, 212, 255, 0.4); background: rgba(0, 212, 255, 0.08); font-weight: 600; }
+.page-title { letter-spacing: -0.02em; }
+
+.sidebar {
+  top: 12px; height: calc(100vh - 24px); margin: 12px 0 12px 12px; border-radius: 22px;
+  border: 1px solid var(--line); background: rgba(14, 19, 27, 0.72); backdrop-filter: blur(16px);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+.side-item, .side-brand { border-radius: 12px; }
+.side-item:hover, .side-brand:hover { background: rgba(255, 255, 255, 0.04); }
+.side-item.active { color: var(--neon); background: rgba(0, 212, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(0, 212, 255, 0.22); }
+.side-bottom { border-top-color: var(--line); }
+.side-label { flex: 1; min-width: 0; }
+.side-pill { margin-left: auto; margin-right: 12px; flex: none; font: 600 0.7rem var(--body); color: var(--neon); border: 1px solid rgba(0, 212, 255, 0.35); background: rgba(0, 212, 255, 0.08); border-radius: 999px; padding: 0.05rem 0.5rem; opacity: 0; transition: opacity 0.15s ease; }
+.sidebar[data-open='true'] .side-pill { opacity: 1; transition-delay: 0.08s; }
+.side-badge { background: var(--neon); color: #03121a; }
+.avatar { background: var(--bg); }
+
+.btn { border-radius: 12px; }
+.btn.primary { box-shadow: 0 8px 22px -10px rgba(0, 212, 255, 0.7); }
+.btn .ico, .cover-launch .ico { display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; }
+.btn .ico svg, .cover-launch .ico svg { width: 100%; height: 100%; }
+input:not([type='range']):not([type='checkbox']), textarea, select { border-radius: 12px; }
+.panel { border-radius: var(--radius); background: rgba(14, 19, 27, 0.78); }
+.panel.float, .release { box-shadow: var(--shadow); }
+.lib-bar { border-radius: 16px; background: rgba(14, 19, 27, 0.7); }
+.seg, .tabs button { border-radius: 10px; }
+.seg button.active { color: var(--neon); }
+.chat { border-radius: var(--radius); }
+.badge { border-radius: 999px; padding: 0.1rem 0.6rem; }
+.badge.pvp { color: var(--red); background: rgba(255, 77, 109, 0.1); border-color: rgba(255, 77, 109, 0.45); }
+.table tr.me td { color: var(--neon); }
+.banner.info { background: rgba(0, 212, 255, 0.07); color: #9fe9ff; border-color: rgba(0, 212, 255, 0.2); }
+.hp span { background: linear-gradient(90deg, var(--red), var(--neon)); }
+
+.library { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.25rem; }
+html[data-cards='s'] .library { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+html[data-cards='l'] .library { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.cover {
+  position: relative; display: block; overflow: hidden; color: var(--text);
+  background: linear-gradient(180deg, #121925, #0c1118);
+  border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.cover-link { display: block; color: inherit; text-decoration: none !important; border-radius: inherit; }
+.cover-link:focus-visible { outline: 2px solid var(--neon); outline-offset: -3px; }
+.cover-art { display: block; aspect-ratio: 3 / 4; overflow: hidden; background: #0a0f16; }
+.art { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+.cover:hover .art, .cover:focus-within .art { transform: scale(1.045); }
+.art-fallback { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; background: radial-gradient(120% 90% at 50% 20%, #12304f, #07090d); color: var(--silver); text-align: center; padding: 1rem; aspect-ratio: 3 / 4; }
+.art-fallback b { font: 700 1rem var(--display); }
+.cover-meta { position: relative; display: block; min-height: 7.4rem; padding: 0.85rem 1rem 1rem; }
+.cover-title { display: block; font: 700 1.02rem var(--display); line-height: 1.25; letter-spacing: -0.01em; }
+.cover-sub { display: block; margin-top: 0.15rem; color: var(--muted); font-size: 0.82rem; }
+.cover-stats { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; margin-top: 0.35rem; color: var(--grey); font-size: 0.76rem; }
+.cover-launch {
+  position: absolute; left: 0.8rem; right: 0.8rem; bottom: 0.8rem; height: 40px;
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  background: linear-gradient(135deg, #00d4ff, #2563eb); color: #021018; border-radius: 12px;
+  font: 700 0.9rem var(--display); text-decoration: none !important;
+  opacity: 0; transform: translateY(8px); pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.cover:hover, .cover:focus-within {
+  transform: translateY(-6px); border-color: rgba(0, 212, 255, 0.5);
+  box-shadow: 0 30px 50px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 212, 255, 0.18), 0 0 34px -6px rgba(0, 212, 255, 0.35);
+}
+.cover:hover .cover-launch, .cover:focus-within .cover-launch { opacity: 1; transform: none; pointer-events: auto; box-shadow: 0 8px 22px -8px rgba(0, 212, 255, 0.7); }
+.cover-launch:hover { filter: brightness(1.12); }
+.cover-launch:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (hover: none) {
+  .cover-launch { opacity: 1; transform: none; pointer-events: auto; }
+  .cover:hover { transform: none; }
+}
+html[data-glow='off'] .cover:hover, html[data-glow='off'] .cover:focus-within { box-shadow: var(--shadow); }
+
+.banner-art { position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center; padding: 1.4rem; border: 1px solid var(--line); border-radius: 22px; background: #0a0f16; box-shadow: var(--shadow); }
+.banner-art::before { content: ''; position: absolute; inset: -30px; background: var(--art, none) center / cover; filter: blur(34px) saturate(1.3); opacity: 0.55; transform: scale(1.1); }
+.banner-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 9, 13, 0.2), rgba(7, 9, 13, 0.65)); }
+.banner-card { position: relative; z-index: 1; width: 150px; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; border: 1px solid rgba(0, 212, 255, 0.4); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.9), 0 0 40px -8px rgba(0, 212, 255, 0.4); }
+.banner-card .art { transition: none; }
+.btn.launch { display: inline-flex; gap: 0.55rem; background: linear-gradient(135deg, #00d4ff, #2563eb); border: 0; color: #021018; font: 700 1.05rem var(--display); letter-spacing: 0; padding: 0.85rem 1.5rem; box-shadow: 0 14px 30px -12px rgba(0, 212, 255, 0.7); }
+.btn.launch:hover { background: linear-gradient(135deg, #5fe6ff, #3b82f6); box-shadow: 0 16px 36px -10px rgba(0, 212, 255, 0.85); }
+.btn.launch:active { transform: translateY(1px); box-shadow: 0 8px 18px -10px rgba(0, 212, 255, 0.7); }
+html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box-shadow: none; }
+.ver.on { border-color: var(--neon); box-shadow: inset 3px 0 0 var(--neon); }
+.ver-tag { color: var(--neon); }
+
+.bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.bar.big { height: 10px; }
+.bar span { display: block; height: 100%; width: 100%; transform-origin: left; background: linear-gradient(90deg, #00d4ff, #2563eb); border-radius: inherit; transition: transform 0.5s ease; }
+
+.ach-summary { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem; }
+.ach-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.ach { display: flex; gap: 0.9rem; padding: 1rem 1.1rem; border-radius: 18px; background: linear-gradient(180deg, #121925, #0c1118); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.ach.on { border-color: rgba(0, 212, 255, 0.35); box-shadow: var(--shadow), 0 0 30px -12px rgba(0, 212, 255, 0.35); }
+.ach.off { opacity: 0.82; }
+.ach-ico { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.04); color: var(--grey); border: 1px solid var(--line); }
+.ach.on .ach-ico { color: #021018; background: linear-gradient(135deg, #00d4ff, #2563eb); border-color: transparent; }
+.ach-ico svg { width: 24px; height: 24px; }
+.ach-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 0.35rem; }
+.ach-body h3 { margin: 0; font-size: 1rem; }
+.ach-body p { margin: 0; color: var(--muted); font-size: 0.86rem; }
+.ach-body small { color: var(--grey); font-size: 0.78rem; }
+.ach.on .ach-body small { color: var(--neon); }
+
+.ach-toast-wrap { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 70; width: min(360px, calc(100vw - 2.5rem)); pointer-events: none; }
+.ach-toast {
+  pointer-events: auto; position: relative; display: flex; align-items: center; gap: 0.85rem; padding: 0.8rem 0.9rem 0.8rem 1rem;
+  background: rgba(14, 19, 27, 0.94); backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 212, 255, 0.4); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.9), 0 0 36px -8px rgba(0, 212, 255, 0.35);
+  animation: toast-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ach-toast::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #00d4ff, #2563eb); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+.ach-toast-ico { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: #021018; background: linear-gradient(135deg, #00d4ff, #2563eb); }
+.ach-toast-ico svg { width: 22px; height: 22px; }
+.ach-toast-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
+.ach-toast-text small { color: var(--neon); font-weight: 600; font-size: 0.74rem; }
+.ach-toast-text b { font: 700 0.98rem var(--display); }
+.ach-toast-text span { color: var(--muted); font-size: 0.8rem; }
+.ach-toast-x { flex: none; align-self: flex-start; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 2px; border-radius: 6px; }
+.ach-toast-x:hover { color: var(--text); }
+
+.releases { display: flex; flex-direction: column; gap: 1.1rem; max-width: 820px; }
+.release { padding: 1.4rem 1.5rem; border-radius: 20px; background: linear-gradient(180deg, #121925, #0c1118); }
+.release-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.release-head h2 { margin: 0; font-size: 1.35rem; }
+.release-head time { margin-left: auto; }
+.change-group { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.75rem; padding-top: 0.9rem; margin-top: 0.9rem; border-top: 1px solid var(--line); }
+.change-group ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; color: var(--silver); }
+.tag { align-self: start; justify-self: start; font: 600 0.76rem var(--body); border-radius: 999px; padding: 0.15rem 0.7rem; border: 1px solid var(--line); }
+.tag.new { color: #7ff0d6; border-color: rgba(45, 212, 191, 0.45); background: rgba(45, 212, 191, 0.08); }
+.tag.redesigned { color: var(--neon); border-color: rgba(0, 212, 255, 0.45); background: rgba(0, 212, 255, 0.08); }
+.tag.improved { color: #93b4ff; border-color: rgba(96, 135, 255, 0.45); background: rgba(37, 99, 235, 0.12); }
+
+.loader { display: inline-flex; align-items: center; gap: 0.8rem; color: var(--muted); font-size: 0.9rem; }
+.loader.block { display: flex; justify-content: center; padding: 2.5rem 1rem; }
+.loader-lane { position: relative; width: 120px; height: 30px; overflow: hidden; flex: none; }
+.loader-trail { position: absolute; left: 0; right: 0; top: 50%; height: 2px; transform: translateY(-50%); background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.5), transparent); opacity: 0.5; }
+.loader-ship { position: absolute; left: 0; top: 50%; display: block; width: 26px; height: 26px; transform: translate(48px, -50%) rotate(90deg); animation: fly 2.2s ease-in-out infinite; }
+@keyframes fly {
+  0% { transform: translate(-30px, -50%) rotate(90deg); opacity: 0; }
+  18% { opacity: 1; }
+  50% { transform: translate(48px, -62%) rotate(90deg); }
+  82% { opacity: 1; }
+  100% { transform: translate(128px, -50%) rotate(90deg); opacity: 0; }
+}
+
+.lost { min-height: 66vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.4rem; padding: 2rem 0; }
+.lost-orbit { position: relative; width: 190px; height: 190px; margin-bottom: 0.5rem; animation: orbit 26s linear infinite; }
+.lost-orbit::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px dashed rgba(0, 212, 255, 0.3); }
+.lost-planet { position: absolute; inset: 62px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #2a6bb8, #0b1a33 70%); box-shadow: 0 0 40px -6px rgba(0, 212, 255, 0.5); }
+.lost-ship { position: absolute; left: 50%; top: -22px; margin-left: -22px; display: block; animation: orbit 26s linear infinite reverse; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+.lost-code { margin: 0; font: 800 clamp(5rem, 16vw, 9rem)/1 var(--display); letter-spacing: -0.04em; background: linear-gradient(180deg, #7fe3ff, #2563eb 70%, #0a2a5c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lost-title { margin: 0; font-size: clamp(1.6rem, 4vw, 2.4rem); }
+.lost-text { max-width: 44ch; color: var(--muted); margin: 0.3rem 0 1rem; }
+
+.modal-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; overflow-y: auto; background: radial-gradient(90% 70% at 50% 20%, rgba(11, 42, 82, 0.55), rgba(5, 7, 10, 0.9) 70%); backdrop-filter: blur(6px); }
+.auth-orbit { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.auth-orbit i { position: absolute; left: 50%; top: 50%; border-radius: 50%; border: 1px solid rgba(0, 212, 255, 0.13); transform: translate(-50%, -50%); animation: spin 90s linear infinite; }
+.auth-orbit i:nth-child(1) { width: 560px; height: 560px; }
+.auth-orbit i:nth-child(2) { width: 860px; height: 860px; animation-duration: 140s; animation-direction: reverse; }
+.auth-orbit i:nth-child(3) { width: 1200px; height: 1200px; animation-duration: 200s; }
+.auth-orbit i:nth-child(2)::after, .auth-orbit i:nth-child(1)::after { content: ''; position: absolute; top: -3px; left: 50%; width: 6px; height: 6px; border-radius: 50%; background: #7fe3ff; box-shadow: 0 0 12px #00d4ff; }
+@keyframes spin { from { transform: translate(-50%, -50%) rotate(0); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+.modal { background: rgba(14, 19, 27, 0.9); backdrop-filter: blur(16px); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 22px; padding: 1.6rem; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.95), 0 0 60px -20px rgba(0, 212, 255, 0.3); }
+.modal::before { border-radius: 22px 22px 0 0; background: linear-gradient(90deg, #00d4ff, #2563eb, transparent); }
+.modal-brand { display: flex; justify-content: center; margin-bottom: 1rem; }
+.modal input:not([type='range']):not([type='checkbox']) { background: rgba(7, 9, 13, 0.7); border-color: var(--line); }
+.modal .btn { background: rgba(255, 255, 255, 0.04); border-color: var(--line); }
+.modal .btn.primary { background: linear-gradient(135deg, #00d4ff, #2563eb); border: 0; color: #021018; }
+.modal .btn.primary:hover { background: linear-gradient(135deg, #5fe6ff, #3b82f6); }
+.modal .hint.bad { color: var(--red); }
+
+.toast { border-radius: 14px; background: rgba(14, 19, 27, 0.94); }
+
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .sidebar, .sidebar[data-open='true'] { margin: 0; border-radius: 20px 20px 0 0; height: auto; top: auto; background: rgba(14, 19, 27, 0.92); }
+  .side-pill { display: none; }
+  .side-item.active { box-shadow: inset 0 2px 0 var(--neon); background: rgba(0, 212, 255, 0.08); }
+  .ach-toast-wrap { right: 0.75rem; bottom: 5rem; width: calc(100vw - 1.5rem); }
+  .change-group { grid-template-columns: 1fr; gap: 0.5rem; }
+  .release-head time { margin-left: 0; width: 100%; }
+  .library { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.9rem; }
+  .banner-card { width: 120px; }
+  .cover-meta { min-height: 6.8rem; }
+}
+
+.sidebar[data-open='true'] { width: 264px; }
+.lib-bar .search { width: auto; }
+.cover-meta { min-height: 6.4rem; }
+.banner-card { width: 200px; }
+@media (max-width: 760px) { .banner-card { width: 150px; } .cover-meta { min-height: 6.4rem; } }
+.acct .btn { white-space: nowrap; }
+@media (max-width: 760px) { .acct .btn { padding: 0.4rem 0.75rem; font-size: 0.85rem; } .acct { gap: 0.35rem; } }
+
+/* =====================================================================
+   Astra Strike — HUD additions & polish
+   ===================================================================== */
+
+.fps-dmg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+.dmg-num {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 700 0.9rem var(--display);
+  color: #e6f1fa;
+  text-shadow: 0 0 6px #000, 0 0 2px #000;
+  animation: dmg-rise 0.7s ease-out forwards;
+  pointer-events: none;
+}
+.dmg-num.head { color: var(--red); font-size: 1.1rem; }
+@keyframes dmg-rise {
+  0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.8); }
+  20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(0.9); }
+}
+
+.fps-kill-feed {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 4;
+}
+.kill-feed-item {
+  background: rgba(10, 12, 15, 0.72);
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  color: var(--silver);
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+  font: 500 0.78rem var(--body);
+  animation: feed-in 0.2s ease-out;
+}
+@keyframes feed-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+
+/* Sniper scope */
+.fps-scope {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 50%, transparent 34%, rgba(0, 0, 0, 0.92) 42%, #000 60%);
+}
+.fps-scope-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(78vh, 78vw);
+  height: min(78vh, 78vw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(0, 212, 255, 0.18);
+  box-shadow: inset 0 0 60px rgba(0, 212, 255, 0.12);
+}
+.fps-scope-cross { position: absolute; top: 50%; left: 50%; width: 0; height: 0; }
+.fps-scope-cross i {
+  position: absolute;
+  background: #7dd3fc;
+  box-shadow: 0 0 3px #000;
+}
+.fps-scope-cross i:nth-child(1) { width: 1px; height: 26px; left: -0.5px; top: -38px; }
+.fps-scope-cross i:nth-child(2) { width: 1px; height: 26px; left: -0.5px; top: 12px; }
+.fps-scope-cross i:nth-child(3) { width: 26px; height: 1px; left: -38px; top: -0.5px; }
+.fps-scope-cross i:nth-child(4) { width: 26px; height: 1px; left: 12px; top: -0.5px; }
+
+.fps-swap-banner {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 1.1rem var(--display);
+  color: var(--neon);
+  padding: 0.25rem 0.9rem;
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(10, 12, 15, 0.6);
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
+  pointer-events: none;
+}
+
+.fps-reload {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  pointer-events: none;
+  z-index: 4;
+}
+.fps-reload-bar {
+  width: 120px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.fps-reload-bar span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #00d4ff, #2563eb);
+  transition: transform 0.05s linear;
+}
+.fps-reload small {
+  font: 600 0.68rem var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--neon);
+}
+
+/* =====================================================================
+   Hotbar — clean, organized, tight
+   ===================================================================== */
+.fps-hotbar {
+  position: absolute;
+  left: 50%;
+  bottom: 0.55rem;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.45rem;
+  pointer-events: auto;
+  z-index: 4;
+  padding: 0.35rem;
+  background: rgba(10, 12, 15, 0.55);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  backdrop-filter: blur(6px);
+}
+.fps-slot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.32rem 0.55rem 0.32rem 0.45rem;
+  background: rgba(18, 25, 37, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--silver);
+  font: 600 0.72rem var(--display);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+  min-width: 92px;
+}
+.fps-slot:hover { border-color: rgba(0, 212, 255, 0.45); }
+.fps-slot.active {
+  border-color: var(--neon);
+  background: rgba(0, 212, 255, 0.14);
+  color: var(--neon);
+  transform: translateY(-2px);
+  box-shadow: 0 0 18px -6px rgba(0, 212, 255, 0.6), inset 0 0 0 1px rgba(0, 212, 255, 0.25);
+}
+.fps-slot.low .fps-slot-ammo { color: var(--red); }
+.fps-slot.reloading .fps-slot-ammo { color: #ffb45a; animation: low-ammo 0.8s ease-in-out infinite alternate; }
+.fps-slot-key {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--line);
+  font: 800 0.66rem var(--display);
+  color: var(--silver);
+}
+.fps-slot.active .fps-slot-key { background: var(--neon); color: #03121a; border-color: var(--neon); }
+.fps-slot-info { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-width: 0; }
+.fps-slot-info b { font: 700 0.72rem var(--display); letter-spacing: 0.02em; }
+.fps-slot-pips { display: inline-flex; gap: 1px; }
+.fps-slot-pips i { width: 3px; height: 6px; border-radius: 1px; background: rgba(255, 255, 255, 0.14); }
+.fps-slot-pips i.on { background: var(--silver); }
+.fps-slot.active .fps-slot-pips i.on { background: var(--neon); }
+.fps-slot-ammo {
+  margin-left: auto;
+  font: 700 0.78rem var(--display);
+  color: var(--text);
+  min-width: 1.5em;
+  text-align: right;
+}
+.fps-slot.active .fps-slot-ammo { color: var(--neon); }
+
+@media (max-width: 760px) {
+  .fps-hotbar { bottom: 0.35rem; gap: 0.3rem; padding: 0.25rem; }
+  .fps-slot { padding: 0.25rem 0.4rem; min-width: 0; gap: 0.3rem; }
+  .fps-slot-info b { display: none; }
+  .fps-slot-pips { display: none; }
+  .fps-slot-ammo { font-size: 0.7rem; }
+}
+
+/* =====================================================================
+   Fullscreen stage — one authoritative block
+   ===================================================================== */
+
+.stage:fullscreen,
+.stage:-webkit-full-screen,
+.stage.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw !important;
+  width: 100dvw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 12px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #060911 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  z-index: 9999;
+  padding-top: calc(12px + env(safe-area-inset-top)) !important;
+  padding-right: calc(12px + env(safe-area-inset-right)) !important;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  padding-left: calc(12px + env(safe-area-inset-left)) !important;
+}
+
+.stage:fullscreen > *,
+.stage:-webkit-full-screen > *,
+.stage.is-fullscreen > * {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  flex-shrink: 0;
+}
+
+.stage:fullscreen .snake,
+.stage:-webkit-full-screen .snake,
+.stage.is-fullscreen .snake,
+.stage:fullscreen .reflex,
+.stage:-webkit-full-screen .reflex,
+.stage.is-fullscreen .reflex {
+  width: min(96vw, 96vh) !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  flex: 0 1 auto !important;
+}
+
+.stage:fullscreen .stats-row,
+.stage:-webkit-full-screen .stats-row,
+.stage.is-fullscreen .stats-row {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+}
+
+.stage:fullscreen .canvas-wrap,
+.stage:-webkit-full-screen .canvas-wrap,
+.stage.is-fullscreen .canvas-wrap {
+  position: relative !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.stage:fullscreen .canvas-wrap > canvas,
+.stage:-webkit-full-screen .canvas-wrap > canvas,
+.stage.is-fullscreen .canvas-wrap > canvas,
+.stage:fullscreen .snake canvas,
+.stage:-webkit-full-screen .snake canvas,
+.stage.is-fullscreen .snake canvas,
+.stage:fullscreen > div > canvas,
+.stage:-webkit-full-screen > div > canvas,
+.stage.is-fullscreen > div > canvas {
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  aspect-ratio: 1 / 1;
+}
+
+.stage:fullscreen .fps,
+.stage:-webkit-full-screen .fps,
+.stage.is-fullscreen .fps {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+.stage:fullscreen .fps-view,
+.stage:-webkit-full-screen .fps-view,
+.stage.is-fullscreen .fps-view {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: auto !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+.stage:fullscreen .fps-view canvas,
+.stage:-webkit-full-screen .fps-view canvas,
+.stage.is-fullscreen .fps-view canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+
+.stage:fullscreen > div > iframe,
+.stage:-webkit-full-screen > div > iframe,
+.stage.is-fullscreen > div > iframe {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  border: 0 !important;
+  flex: 1 1 auto !important;
 }
