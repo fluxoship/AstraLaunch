@@ -603,12 +603,36 @@ export default function TacticalShooter({ api }) {
       setBanner('Wave 1', 2.2)
     }
 
-    const lock = () => {
-      try {
-        const p = canvas.requestPointerLock?.()
-        p?.catch?.(() => setNote('The browser refused mouse capture. Click the button again.'))
-      } catch {
+    // Pointer lock with a bounded retry. Browsers can reject requestPointerLock
+    // during/just after a fullscreen transition, or when the element lost its
+    // "transient user activation" (e.g. Esc out of fullscreen also released the
+    // lock). We retry once after the layout has settled instead of surfacing a
+    // scary error on the first attempt.
+    let lockRetryTimer = 0
+    const lock = (attempt = 0) => {
+      if (!canvas.requestPointerLock) {
         setNote('Mouse capture is not supported here.')
+        return
+      }
+      try {
+        const p = canvas.requestPointerLock()
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (attempt < 1) {
+              clearTimeout(lockRetryTimer)
+              lockRetryTimer = window.setTimeout(() => lock(attempt + 1), 180)
+            } else {
+              setNote('Could not capture the mouse. Click the button again.')
+            }
+          })
+        }
+      } catch {
+        if (attempt < 1) {
+          clearTimeout(lockRetryTimer)
+          lockRetryTimer = window.setTimeout(() => lock(attempt + 1), 180)
+        } else {
+          setNote('Mouse capture is not supported here.')
+        }
       }
     }
 
@@ -685,15 +709,32 @@ export default function TacticalShooter({ api }) {
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
 
+    // Robust resize: skip zero-size frames (happen transiently during a
+    // fullscreen transition) and retry on the next frame so the renderer
+    // and camera land on the final box.
+    let pendingResize = 0
+    const applySize = () => {
+      const w = host.clientWidth || 0
+      const h = host.clientHeight || 0
+      if (w > 0 && h > 0) {
+        renderer.setSize(w, h, false)
+        camera.aspect = w / h
+        camera.updateProjectionMatrix()
+      } else {
+        // Host not laid out yet — try again next frame.
+        pendingResize = requestAnimationFrame(applySize)
+      }
+    }
     const resize = () => {
-      const w = host.clientWidth || 640
-      const h = host.clientHeight || 360
-      renderer.setSize(w, h, false)
-      camera.aspect = w / h
-      camera.updateProjectionMatrix()
+      cancelAnimationFrame(pendingResize)
+      pendingResize = requestAnimationFrame(applySize)
     }
     const ro = new ResizeObserver(resize)
     ro.observe(host)
+    // GameShell dispatches this after fullscreen transitions; listen as a
+    // belt-and-braces fallback for browsers where RO doesn't fire.
+    window.addEventListener('astralaunch:resize', resize)
+    window.addEventListener('resize', resize)
     resize()
 
     const dir = new THREE.Vector3()
@@ -989,6 +1030,8 @@ export default function TacticalShooter({ api }) {
 
     return () => {
       cancelAnimationFrame(raf)
+      cancelAnimationFrame(pendingResize)
+      clearTimeout(lockRetryTimer)
       ro.disconnect()
       document.removeEventListener('pointerlockchange', onLockChange)
       document.removeEventListener('pointerlockerror', onLockError)
@@ -998,6 +1041,8 @@ export default function TacticalShooter({ api }) {
       window.removeEventListener('mouseup', onMouseUp)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('resize', resize)
+      window.removeEventListener('astralaunch:resize', resize)
       if (document.pointerLockElement === canvas) document.exitPointerLock?.()
       scene.traverse((o) => {
         o.geometry?.dispose?.()
