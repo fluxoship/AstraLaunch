@@ -1,9 +1,15 @@
 import { getGame } from '../games'
 import { useApp } from '../context/AppContext'
 import { fmtDuration } from '../lib/format'
+import { navigate } from '../lib/router'
 import { GameBanner } from './GameArt'
-import { NavIcon } from './NavIcons'
 import MinecraftLauncher from './MinecraftLauncher'
+
+function go(e, to) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+  e.preventDefault()
+  navigate(to)
+}
 
 export default function GameDetails({ id }) {
   const game = getGame(id)
@@ -14,7 +20,7 @@ export default function GameDetails({ id }) {
       <div className="panel empty">
         <h2>That game does not exist</h2>
         <p>The link may be old. Pick something from the hub.</p>
-        <a className="btn primary" href="#/">Back to Hub</a>
+        <a className="btn primary" href="/hub" onClick={(e) => go(e, '/hub')}>Back to Hub</a>
       </div>
     )
   }
@@ -35,8 +41,22 @@ export default function GameDetails({ id }) {
           <p className="lede">{game.description}</p>
         </div>
         <div className="details-cta">
-          {!game.external && <a className="btn launch" href={`#/play/${id}`}>Launch Game</a>}
-          <a className="btn" href="#/">Back to Hub</a>
+          {!game.external && (
+            <a
+              className="btn launch"
+              href={`/play/${id}`}
+              onClick={(e) => go(e, `/play/${id}`)}
+            >
+              Launch Game
+            </a>
+          )}
+          <a
+            className="btn"
+            href="/hub"
+            onClick={(e) => go(e, '/hub')}
+          >
+            Back to Hub
+          </a>
         </div>
       </div>
 
