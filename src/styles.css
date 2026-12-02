@@ -709,6 +709,9 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   aspect-ratio: auto !important;
   flex: 1 1 0 !important;
 }
+/* Centered full-viewport stage for all games in fullscreen */
+.stage:fullscreen,
+.stage:-webkit-full-screen,
 .stage.is-fullscreen {
   position: fixed;
   inset: 0;
@@ -717,33 +720,94 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   max-width: none !important;
   max-height: none !important;
   margin: 0 !important;
-  padding: 0 !important;
+  padding: 16px !important;
   border: 0 !important;
   border-radius: 0 !important;
   background: #060911 !important;
   display: flex !important;
   flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: stretch !important;
+  align-items: center !important;
+  justify-content: center !important;
   z-index: 9999;
 }
 
-.stage:fullscreen > div,
-.stage:-webkit-full-screen > div,
-.stage.is-fullscreen > div {
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  max-height: none !important;
-  flex: 1 1 auto !important;
-  display: flex !important;
-  flex-direction: column !important;
+.stage:fullscreen > *,
+.stage:-webkit-full-screen > *,
+.stage.is-fullscreen > * {
+  max-width: 100% !important;
+  max-height: 100% !important;
   min-height: 0 !important;
 }
 
+.stage:fullscreen .snake,
+.stage:-webkit-full-screen .snake,
+.stage.is-fullscreen .snake,
+.stage:fullscreen .reflex,
+.stage:-webkit-full-screen .reflex,
+.stage.is-fullscreen .reflex {
+  width: min(76vh, 92vw) !important;
+  max-width: 92vw !important;
+  max-height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+}
+
+.stage:fullscreen .stats-row,
+.stage:-webkit-full-screen .stats-row,
+.stage.is-fullscreen .stats-row {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+}
+
+.stage:fullscreen .canvas-wrap,
+.stage:-webkit-full-screen .canvas-wrap,
+.stage.is-fullscreen .canvas-wrap {
+  position: relative !important;
+  width: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.stage:fullscreen .canvas-wrap > canvas,
+.stage:-webkit-full-screen .canvas-wrap > canvas,
+.stage.is-fullscreen .canvas-wrap > canvas,
 .stage:fullscreen > div > canvas,
 .stage:-webkit-full-screen > div > canvas,
-.stage.is-fullscreen > div > canvas,
+.stage.is-fullscreen > div > canvas {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+}
+
+.stage:fullscreen .fps,
+.stage:-webkit-full-screen .fps,
+.stage.is-fullscreen .fps {
+  width: min(1280px, 96vw) !important;
+  height: min(72vw, 92vh) !important;
+  max-width: 96vw !important;
+  max-height: 92vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.stage:fullscreen .fps-view,
+.stage:-webkit-full-screen .fps-view,
+.stage.is-fullscreen .fps-view {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: 100% !important;
+  aspect-ratio: auto !important;
+  flex: 1 1 auto !important;
+}
+
 .stage:fullscreen > div > iframe,
 .stage:-webkit-full-screen > div > iframe,
 .stage.is-fullscreen > div > iframe {
