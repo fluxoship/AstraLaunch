@@ -24,7 +24,6 @@ const WEAPONS = [
     spreadAds: 0.004,
     spreadCrouch: 0.010,
     adsFov: 55,
-    zoomMult: 1,
     scope: false,
     pellets: 1,
     tracerColor: 0x38bdf8,
@@ -47,7 +46,6 @@ const WEAPONS = [
     spreadAds: 0.0012,
     spreadCrouch: 0.020,
     adsFov: 22,
-    zoomMult: 3,
     scope: true,
     pellets: 1,
     tracerColor: 0xf0fdff,
@@ -70,7 +68,6 @@ const WEAPONS = [
     spreadAds: 0.010,
     spreadCrouch: 0.016,
     adsFov: 62,
-    zoomMult: 1,
     scope: false,
     pellets: 1,
     tracerColor: 0x7dd3fc,
@@ -93,7 +90,6 @@ const WEAPONS = [
     spreadAds: 0.045,
     spreadCrouch: 0.060,
     adsFov: 66,
-    zoomMult: 1,
     scope: false,
     pellets: 8,
     tracerColor: 0xffc857,
@@ -287,8 +283,8 @@ export default function TacticalShooter({ api }) {
   sensRef.current = sens
   const noPointer = useMemo(() => window.matchMedia?.('(hover: none)').matches, [])
 
-  // HUD state bubbles from the engine via a stable ref set from the loop.
-  const hudLayer = useRef({
+  // Engine publishes DOM nodes it pokes directly (damage numbers, kill feed).
+  const hudRef = useRef({
     hitmarker: null,
     dmgLayer: null,
     killFeed: null,
@@ -318,6 +314,7 @@ export default function TacticalShooter({ api }) {
     const baseFov = 76
     const camera = new THREE.PerspectiveCamera(baseFov, 16 / 9, 0.1, 120)
     camera.rotation.order = 'YXZ'
+    camera.position.set(0, 1.6, 24)
     scene.add(camera)
 
     scene.add(new THREE.HemisphereLight(0x7dd3fc, 0x0b1220, 1.1))
@@ -453,7 +450,6 @@ export default function TacticalShooter({ api }) {
     function buildSniper() {
       const g = new THREE.Group()
       const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.42), matReceiver)
-      receiver.position.set(0, 0, 0)
       const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.08, 0.36), matShroud)
       handguard.position.set(0, 0.005, -0.42)
       const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.42, 12), matBarrel)
@@ -528,12 +524,7 @@ export default function TacticalShooter({ api }) {
       return g
     }
 
-    const viewmodels = [
-      buildCarbine(),
-      buildSniper(),
-      buildSmg(),
-      buildShotgun(),
-    ]
+    const viewmodels = [buildCarbine(), buildSniper(), buildSmg(), buildShotgun()]
     viewmodels.forEach((v, i) => {
       v.position.set(0.24, -0.22, -0.44)
       v.visible = i === 0
@@ -545,7 +536,7 @@ export default function TacticalShooter({ api }) {
     camera.add(flash)
 
     // -----------------------------------------------------------------
-    // Enemy materials — one set per bot (fixes shared-material flash bug).
+    // Shared enemy materials/geometry — per-bot armor is created in makeEnemy.
     // -----------------------------------------------------------------
     const shared = {
       skin: new THREE.MeshStandardMaterial({ color: 0xd99b78, emissive: 0x1a0c06, roughness: 0.65 }),
@@ -608,18 +599,15 @@ export default function TacticalShooter({ api }) {
       groundY: 0,
       coyote: 0,
       jumpBuffer: 0,
-      airControl: 1,
 
       // Stance
       crouchHeld: false,
       aimHeld: false,
-      holdBreath: false,
       slideTimer: 0,
       slideCooldown: 0,
       slideVx: 0,
       slideVz: 0,
       rollTilt: 0,
-      staminaMax: 100,
 
       // Weapons
       weaponIdx: 0,
@@ -636,7 +624,6 @@ export default function TacticalShooter({ api }) {
 
       // Camera shake / feedback
       shake: 0,
-      shakeSeed: 0,
       hitFlinch: 0,
       landDip: 0,
       muzzleFlashT: 0,
@@ -645,7 +632,6 @@ export default function TacticalShooter({ api }) {
       keys: {},
       mouseDown: false,
       hudT: 0,
-      worldShake: 0,
     }
 
     const waveCount = (w) => Math.min(18, 3 + w * 2)
@@ -670,10 +656,8 @@ export default function TacticalShooter({ api }) {
     function spawnSpark(point, color = 0x7dd3fc) {
       const m = new THREE.Mesh(geoSpark, shared.spark)
       m.position.copy(point)
-      m.material = shared.spark
       scene.add(m)
       fx.push({ m, life: 0.15 })
-      // One-off small flash light
       const l = new THREE.PointLight(color, 1.8, 4)
       l.position.copy(point)
       scene.add(l)
@@ -762,7 +746,9 @@ export default function TacticalShooter({ api }) {
       register(helmet, 'head')
       armorParts.push(helmet)
 
-      const visorMat = typeKey === 'marksman' ? new THREE.MeshBasicMaterial({ color: 0xff4d6d }) : shared.visor
+      const visorMat = typeKey === 'marksman'
+        ? new THREE.MeshBasicMaterial({ color: 0xff4d6d })
+        : shared.visor
       const visor = new THREE.Mesh(geoVisor, visorMat)
       visor.position.set(0, 0.21, 0.18)
       headGroup.add(visor)
@@ -798,7 +784,6 @@ export default function TacticalShooter({ api }) {
 
       group.add(leftLegPivot, rightLegPivot, torsoGroup, shadow)
 
-      // Marksmen get a telegraph laser; live-updated per frame.
       let laser = null
       if (typeKey === 'marksman') {
         const laserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()])
@@ -807,7 +792,6 @@ export default function TacticalShooter({ api }) {
         scene.add(laser)
       }
 
-      // Prepare telegraph shell meshes (rusher/heavy) — thin wireframe sphere.
       let telegraph = null
       if (typeKey === 'rusher' || typeKey === 'heavy') {
         const tGeo = new THREE.SphereGeometry(0.9, 8, 6)
@@ -873,10 +857,11 @@ export default function TacticalShooter({ api }) {
         rig.group.position.set(x, groundHeight(x, z), z)
         const t = rig.type
         const elite = G.wave >= 8 && Math.random() < 0.18
+        const baseHp = t.hp * (1 + Math.min(1.2, (G.wave - 1) * 0.09)) * (elite ? 1.35 : 1)
         const e = {
           ...rig,
-          hp: t.hp * (1 + Math.min(1.2, (G.wave - 1) * 0.09)) * (elite ? 1.35 : 1),
-          maxHp: t.hp * (1 + Math.min(1.2, (G.wave - 1) * 0.09)) * (elite ? 1.35 : 1),
+          hp: baseHp,
+          maxHp: baseHp,
           speed: t.speed * (elite ? 1.15 : 1),
           damage: t.damage + Math.floor(G.wave / 3),
           elite,
@@ -896,7 +881,7 @@ export default function TacticalShooter({ api }) {
           coverGoal: null,
           coverHold: 0,
           lastDamagedAt: -99,
-          headshotAt: 0,
+          windupAt: 0,
           fireAnim: 0,
         }
         e.parts.forEach((p) => { p.userData.enemy = e })
@@ -941,7 +926,6 @@ export default function TacticalShooter({ api }) {
     function swapWeapon(idx) {
       if (idx === G.weaponIdx) return
       if (G.reloadEnd) {
-        // Cancel reload on swap (reserve untouched).
         G.reloadEnd = 0
         G.reloadStart = 0
         G.reloadWeapon = -1
@@ -977,7 +961,6 @@ export default function TacticalShooter({ api }) {
       G.recoil = Math.min(G.recoil + w.recoil * adsScale, w.recoilMax)
       G.shake = Math.min(0.08, G.shake + 0.02 + w.recoil * 0.5)
       G.muzzleFlashT = 0.06
-      G.worldShake = Math.min(0.06, G.worldShake + 0.015)
 
       flash.color.setHex(w.muzzle)
       flash.intensity = w.id === 'sniper' ? 3.4 : w.id === 'shotgun' ? 3.0 : 2.4
@@ -1022,16 +1005,15 @@ export default function TacticalShooter({ api }) {
     function damageEnemy(e, amount, head, point) {
       e.hp -= amount
       e.hitFlash = 0.12
-      e.group.scale.setScalar((e.type.scale || 1) * 1.05)
+      const base = e.type.scale || 1
+      e.group.scale.setScalar(base * 1.05)
       spawnSpark(point, head ? 0xff4d6d : 0x7dd3fc)
 
-      // HUD hitmarker
       if (hitEl.current) {
         hitEl.current.style.opacity = '1'
         hitEl.current.dataset.head = head ? '1' : '0'
         hitEl.current.dataset.kill = e.hp <= 0 ? '1' : '0'
       }
-      // Damage number
       spawnDamageNumber(point, Math.round(amount), head)
       sfx(head ? 920 : 620, 0.06, 'triangle', 0.04, 0.06)
 
@@ -1041,7 +1023,10 @@ export default function TacticalShooter({ api }) {
 
     function killEnemy(e, head) {
       scene.remove(e.group)
-      if (e.laser) { scene.remove(e.laser); e.laser.geometry.dispose() }
+      if (e.laser) {
+        scene.remove(e.laser)
+        e.laser.geometry.dispose()
+      }
       G.enemies = G.enemies.filter((x) => x !== e)
       G.kills += 1
       G.score += e.type.score + (head ? 60 : 0) + (e.elite ? 80 : 0)
@@ -1058,15 +1043,6 @@ export default function TacticalShooter({ api }) {
       sfx(110, 0.15, 'sawtooth', 0.05)
       if (G.hp <= 0) gameOver()
     }
-
-    // -----------------------------------------------------------------
-    // HUD helpers exposed through refs
-    // -----------------------------------------------------------------
-    const hudRef = useRef({
-      hitmarker: null,
-      dmgLayer: null,
-      killFeed: null,
-    })
 
     function spawnDamageNumber(point, dmg, head) {
       const layer = hudRef.current.dmgLayer
@@ -1091,6 +1067,26 @@ export default function TacticalShooter({ api }) {
       feed.appendChild(el)
       while (feed.children.length > 5) feed.removeChild(feed.firstChild)
       setTimeout(() => el.remove(), 4000)
+    }
+
+    function gameOver() {
+      if (G.state === 'over') return
+      G.state = 'over'
+      G.mouseDown = false
+      G.aimHeld = false
+      document.exitPointerLock?.()
+      const score = Math.round(G.score)
+      const s = saved.current
+      saved.current = {
+        kills: s.kills + G.kills,
+        headshots: s.headshots + G.headshots,
+        bestWave: Math.max(s.bestWave || 0, G.wave),
+        sens: sensRef.current,
+      }
+      api.saveGame(saved.current)
+      const newBest = api.submitScore(score)
+      setResult({ score, kills: G.kills, headshots: G.headshots, wave: G.wave, newBest })
+      setPhase('over')
     }
 
     // -----------------------------------------------------------------
@@ -1153,7 +1149,6 @@ export default function TacticalShooter({ api }) {
         G.mouseDown = false
         G.crouchHeld = false
         G.aimHeld = false
-        G.holdBreath = false
         setPhase('paused')
       }
     }
@@ -1162,8 +1157,7 @@ export default function TacticalShooter({ api }) {
     const onMouseMove = (e) => {
       if (document.pointerLockElement !== canvas || G.state !== 'playing') return
       const w = currentWeapon()
-      let aimMult = 1
-      if (G.aimHeld) aimMult = w.scope ? 0.35 : 0.65
+      const aimMult = G.aimHeld ? (w.scope ? 0.35 : 0.65) : 1
       const k = 0.0021 * sensRef.current * aimMult
       G.yaw -= e.movementX * k
       G.pitch = clamp(G.pitch - e.movementY * k, -1.45, 1.45)
@@ -1212,7 +1206,6 @@ export default function TacticalShooter({ api }) {
       if (e.code === 'KeyC' || e.code === 'ControlLeft') G.crouchHeld = false
       if (e.code === 'KeyQ' || e.code === 'KeyE') G.aimHeld = false
       if (e.code === 'Space') {
-        // Variable jump height: cut upward velocity on early release.
         if (G.vy > 2.6) G.vy *= 0.45
       }
     }
@@ -1229,7 +1222,7 @@ export default function TacticalShooter({ api }) {
     window.addEventListener('keyup', onKeyUp)
 
     // -----------------------------------------------------------------
-    // Resize (kept from previous fix)
+    // Resize
     // -----------------------------------------------------------------
     let pendingResize = 0
     const applySize = () => {
@@ -1263,15 +1256,11 @@ export default function TacticalShooter({ api }) {
     let raf = 0
 
     function resolveHorizontal(dx, dz, radius = 0.42) {
-      const canX = !blockedXZ(G.px + dx, G.pz, radius)
-      if (canX) G.px += dx
-      const canZ = !blockedXZ(G.px, G.pz + dz, radius)
-      if (canZ) G.pz += dz
-      return { canX, canZ }
+      if (!blockedXZ(G.px + dx, G.pz, radius)) G.px += dx
+      if (!blockedXZ(G.px, G.pz + dz, radius)) G.pz += dz
     }
 
     function stepJumpBufferAndGround(dt) {
-      // Grounding
       const gy = groundHeight(G.px, G.pz)
       G.groundY = gy
       if (G.py <= gy + 0.0001 && G.vy <= 0) {
@@ -1289,7 +1278,6 @@ export default function TacticalShooter({ api }) {
       }
       G.jumpBuffer = Math.max(0, G.jumpBuffer - dt)
 
-      // Jump trigger
       if (G.jumpBuffer > 0 && (G.grounded || G.coyote > 0) && G.slideTimer <= 0) {
         G.vy = 7.4
         G.grounded = false
@@ -1298,7 +1286,6 @@ export default function TacticalShooter({ api }) {
         sfx(220, 0.09, 'sine', 0.03)
       }
 
-      // Gravity
       if (!G.grounded || G.py > gy + 0.0001) {
         G.vy -= 19.5 * dt
         G.py += G.vy * dt
@@ -1314,7 +1301,6 @@ export default function TacticalShooter({ api }) {
       G.shake = Math.max(0, G.shake - dt * 0.9)
       G.hitFlinch = Math.max(0, G.hitFlinch - dt * 3.2)
       G.landDip = Math.max(0, G.landDip - dt * 3.0)
-      G.worldShake = Math.max(0, G.worldShake - dt * 0.8)
       G.muzzleFlashT = Math.max(0, G.muzzleFlashT - dt)
 
       if (G.reloadEnd && G.t >= G.reloadEnd) finishReload()
@@ -1323,11 +1309,11 @@ export default function TacticalShooter({ api }) {
       const f = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0)
       const s = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0)
       const moving = !!(f || s)
-      const wantsSprint = !!(k.ShiftLeft || k.ShiftRight) && moving && !G.crouchHeld && !G.aimHeld && G.slideTimer <= 0 && G.stamina > 3
+      const wantsSprint =
+        !!(k.ShiftLeft || k.ShiftRight) && moving && !G.crouchHeld && !G.aimHeld && G.slideTimer <= 0 && G.stamina > 3
 
       G.slideCooldown = Math.max(0, G.slideCooldown - dt)
 
-      // Aim / scope factor
       const w = currentWeapon()
       const canAim = !G.reloadEnd && G.slideTimer <= 0
       const targetAim = G.aimHeld && canAim ? 1 : 0
@@ -1335,15 +1321,12 @@ export default function TacticalShooter({ api }) {
       const targetScope = w.scope && G.aimHeld && canAim ? 1 : 0
       G.scopeFactor += (targetScope - G.scopeFactor) * Math.min(1, dt * 8)
 
-      // FOV
-      const baseTarget = G.aimFactor * (w.adsFov - baseFov) + baseFov
-      const desiredFov = baseTarget
+      const desiredFov = baseFov + (w.adsFov - baseFov) * G.aimFactor
       if (Math.abs(camera.fov - desiredFov) > 0.05) {
         camera.fov = desiredFov
         camera.updateProjectionMatrix()
       }
 
-      // Slide state
       if (G.slideTimer > 0) {
         G.slideTimer = Math.max(0, G.slideTimer - dt)
         const factor = G.slideTimer / 0.52
@@ -1364,19 +1347,15 @@ export default function TacticalShooter({ api }) {
         }
       }
 
-      // Air control (small extra push while airborne)
       if (!G.grounded && moving) {
-        const baseSpeed = 4.2
-        const sp = (baseSpeed * 0.35 * dt) / Math.hypot(f, s)
+        const sp = (4.2 * 0.35 * dt) / Math.hypot(f, s)
         const sin = Math.sin(G.yaw)
         const cos = Math.cos(G.yaw)
         resolveHorizontal((-sin * f + cos * s) * sp, (-cos * f - sin * s) * sp, 0.42)
       }
 
-      // Jump / gravity / coyote
       stepJumpBufferAndGround(dt)
 
-      // Trigger slide from sprint
       if (
         G.grounded &&
         !G.reloadEnd &&
@@ -1398,24 +1377,20 @@ export default function TacticalShooter({ api }) {
         sfx(160, 0.14, 'triangle', 0.035)
       }
 
-      // Eye height (grounded py + dip while sliding/crouching/landing)
       const eyeBase = G.py + 1.6
       const eyeTarget =
         G.slideTimer > 0 ? G.py + 0.85 : G.crouchHeld ? G.py + 1.05 : eyeBase
       camera.position.y += (eyeTarget - camera.position.y) * Math.min(1, dt * 16)
       camera.position.y -= G.landDip * 0.4
 
-      // Weapon fire
-      const fireInterval = w.fireInterval
       const wantsFire = w.auto ? G.mouseDown : G.fireQueued
-      if (wantsFire && !G.reloadEnd && G.t - G.lastShotAt >= fireInterval) {
+      if (wantsFire && !G.reloadEnd && G.t - G.lastShotAt >= w.fireInterval) {
         tryFire()
         if (!w.auto) G.fireQueued = false
       }
       G.recoil = Math.max(0, G.recoil - dt * 0.30)
       flash.intensity = Math.max(0, flash.intensity - dt * 32)
 
-      // Wave pacing
       if (G.nextWaveAt && G.t >= G.nextWaveAt) {
         G.nextWaveAt = 0
         G.toSpawn = waveCount(G.wave)
@@ -1432,7 +1407,6 @@ export default function TacticalShooter({ api }) {
         G.score += 150 * G.wave
         G.hp = Math.min(100, G.hp + 25)
         G.stamina = 100
-        // Refill all weapons
         WEAPONS.forEach((wp, i) => {
           G.loaded[i] = wp.mag
           G.reserve[i] = wp.mag * 6
@@ -1444,7 +1418,6 @@ export default function TacticalShooter({ api }) {
         setBanner(`Wave ${G.wave}`, 2.5)
       }
 
-      // Enemies
       const playerSpeed =
         Math.hypot(
           (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0),
@@ -1455,13 +1428,9 @@ export default function TacticalShooter({ api }) {
         updateEnemy(e, dt, playerSpeed)
         if (G.state === 'over') return
       }
-
-      // Visual flash fades
-      if (G.muzzleFlashT > 0) flash.intensity = Math.max(flash.intensity, 2.4)
     }
 
     function pickCoverCandidate(e) {
-      // Sample small offsets around the bot and return one that breaks LOS.
       const cx = e.group.position.x
       const cz = e.group.position.z
       const offsets = [
@@ -1490,6 +1459,14 @@ export default function TacticalShooter({ api }) {
       return null
     }
 
+    function resolveHorizontalForEnemy(e, dx, dz) {
+      const ex = e.group.position.x
+      const ez = e.group.position.z
+      if (!blockedXZ(ex + dx, ez, 0.46)) e.group.position.x += dx
+      if (!blockedXZ(e.group.position.x, ez + dz, 0.46)) e.group.position.z += dz
+      e.group.position.y = groundHeight(e.group.position.x, e.group.position.z)
+    }
+
     function updateEnemy(e, dt, playerSpeed) {
       const ex = e.group.position.x
       const ez = e.group.position.z
@@ -1505,7 +1482,6 @@ export default function TacticalShooter({ api }) {
       const baseScale = e.type.scale || 1
       e.group.scale.lerp(target.set(baseScale, baseScale, baseScale), 0.25)
 
-      // Hit flash (per-bot materials, so no leaking white)
       if (e.hitFlash > 0) {
         e.hitFlash = Math.max(0, e.hitFlash - dt)
         if (!e.flashing) {
@@ -1517,16 +1493,13 @@ export default function TacticalShooter({ api }) {
         e.armorParts.forEach((m) => { m.material = e.mats.armor })
       }
 
-      // Stunned? (post-lunge / post-shot) — telegraph windups slow the bot
       e.stunnedT = Math.max(0, e.stunnedT - dt)
       e.attackCooldown = Math.max(0, e.attackCooldown - dt)
 
-      // --- AI decision tick --------------------------------------------------
       e.tacticT -= dt
       if (e.tacticT <= 0) {
         e.tacticT = 0.9 + Math.random() * 1.4
         const sinceDamage = G.t - e.lastDamagedAt
-        // If hurt recently, prefer to break away or flank.
         if (sinceDamage < 1.5) {
           e.tactic = Math.random() < 0.6 ? 'flank' : 'retreat'
           e.coverGoal = pickCoverCandidate(e)
@@ -1548,11 +1521,9 @@ export default function TacticalShooter({ api }) {
         e.strafeT = 0.8 + Math.random() * 1.3
       }
 
-      // Determine desired direction
       let dirX = 0
       let dirZ = 0
       if (e.coverGoal && e.coverHold <= 0) {
-        // Move toward cover target
         const cx = e.coverGoal.x - ex
         const cz = e.coverGoal.z - ez
         const cl = Math.hypot(cx, cz)
@@ -1565,7 +1536,6 @@ export default function TacticalShooter({ api }) {
         }
       } else if (e.coverHold > 0) {
         e.coverHold = Math.max(0, e.coverHold - dt)
-        // Peek-strafe while holding cover
         dirX = perpX * 0.4
         dirZ = perpZ * 0.4
       } else if (e.tactic === 'advance') {
@@ -1576,7 +1546,6 @@ export default function TacticalShooter({ api }) {
         dirX = -toPlayerX * 0.85 + perpX * 0.5
         dirZ = -toPlayerZ * 0.85 + perpZ * 0.5
       } else if (e.tactic === 'flank') {
-        // Orbits at current distance (classic flank arc)
         const radial = dist > 14 ? 0.5 : dist < 7 ? -0.4 : 0.05
         dirX = toPlayerX * radial + perpX * 0.95
         dirZ = toPlayerZ * radial + perpZ * 0.95
@@ -1586,22 +1555,17 @@ export default function TacticalShooter({ api }) {
         dirZ = toPlayerZ * radial + perpZ * 0.85
       }
 
-      // Rusher lunge state
       if (e.typeKey === 'rusher') {
         if (e.telegraphT > 0) {
-          // Windup: stand and pulse
           e.telegraphT = Math.max(0, e.telegraphT - dt)
-          if (e.telegraph && e.telegraph.material) {
-            e.telegraph.material.opacity = 0.45 * Math.sin((G.t - e.headshotAt) * 20) + 0.55
+          if (e.telegraph?.material) {
+            e.telegraph.material.opacity = 0.45 * Math.sin((G.t - e.windupAt) * 20) + 0.55
           }
           dirX = 0
           dirZ = 0
           if (e.telegraphT <= 0) {
-            // Lunge
             const lungeSpeed = 12
-            const ldx = toPlayerX * lungeSpeed * dt
-            const ldz = toPlayerZ * lungeSpeed * dt
-            resolveHorizontalForEnemy(e, ldx, ldz)
+            resolveHorizontalForEnemy(e, toPlayerX * lungeSpeed * dt, toPlayerZ * lungeSpeed * dt)
             if (dist < 1.8) hurtPlayer(e.damage * 1.6)
             if (e.telegraph) e.telegraph.material.opacity = 0
             e.attackCooldown = 1.8
@@ -1609,42 +1573,36 @@ export default function TacticalShooter({ api }) {
           }
         } else if (dist < 5 && e.attackCooldown <= 0) {
           e.telegraphT = 0.55
-          e.headshotAt = G.t
+          e.windupAt = G.t
         }
       }
 
-      // Heavy area attack (telegraphed by shoulder lift)
       if (e.typeKey === 'heavy') {
         if (e.telegraphT > 0) {
           e.telegraphT = Math.max(0, e.telegraphT - dt)
-          if (e.telegraph && e.telegraph.material) {
-            e.telegraph.material.opacity = 0.4 * Math.sin((G.t - e.headshotAt) * 16) + 0.5
+          if (e.telegraph?.material) {
+            e.telegraph.material.opacity = 0.4 * Math.sin((G.t - e.windupAt) * 16) + 0.5
           }
           dirX = 0
           dirZ = 0
           if (e.telegraphT <= 0) {
-            // Radial burst; hits player if within 3.2 m
             if (dist < 3.6) hurtPlayer(e.damage * 1.2)
             if (e.telegraph) e.telegraph.material.opacity = 0
             e.attackCooldown = 2.4
           }
         } else if (dist < 3.2 && e.attackCooldown <= 0) {
           e.telegraphT = 0.7
-          e.headshotAt = G.t
+          e.windupAt = G.t
         }
       }
 
-      // Normalise & apply movement
       const mLen = Math.hypot(dirX, dirZ)
       if (mLen > 0.001) {
         dirX /= mLen
         dirZ /= mLen
-        const stepX = dirX * e.speed * dt
-        const stepZ = dirZ * e.speed * dt
-        resolveHorizontalForEnemy(e, stepX, stepZ)
+        resolveHorizontalForEnemy(e, dirX * e.speed * dt, dirZ * e.speed * dt)
       }
 
-      // Limb animation
       const actualSpeed =
         Math.hypot(e.group.position.x - ex, e.group.position.z - ez) / Math.max(dt, 0.001)
       const moveRatio = Math.min(1, actualSpeed / Math.max(0.1, e.speed))
@@ -1660,15 +1618,11 @@ export default function TacticalShooter({ api }) {
       e.headGroup.rotation.y = Math.sin(e.stridePhase * 0.5) * 0.14
       e.fireAnim = Math.max(0, e.fireAnim - dt)
 
-      // Marksman laser telegraph
       if (e.laser) {
         if (e.typeKey === 'marksman' && e.cool <= 0.65 && dist < e.type.range) {
           e.laser.visible = true
           const pos = e.laser.geometry.attributes.position
-          const startX = e.group.position.x
-          const startY = 1.55
-          const startZ = e.group.position.z
-          pos.setXYZ(0, startX, startY, startZ)
+          pos.setXYZ(0, e.group.position.x, 1.55, e.group.position.z)
           pos.setXYZ(1, G.px, camera.position.y, G.pz)
           pos.needsUpdate = true
         } else {
@@ -1676,7 +1630,6 @@ export default function TacticalShooter({ api }) {
         }
       }
 
-      // Ranged fire with LOS + telegraph check
       e.cool -= dt
       if (
         e.cool <= 0 &&
@@ -1695,7 +1648,6 @@ export default function TacticalShooter({ api }) {
 
         if (blockedLOS) {
           e.cool = 0.3
-          // Try to find cover if we're being shot at
           if (!e.coverGoal && G.t - e.lastDamagedAt < 2.0) {
             e.coverGoal = pickCoverCandidate(e)
           }
@@ -1704,7 +1656,8 @@ export default function TacticalShooter({ api }) {
             e.burstLeft =
               e.type.burst[0] +
               Math.floor(Math.random() * (e.type.burst[1] - e.type.burst[0] + 1))
-            e.cool = (e.type.fireEvery[0] + Math.random() * (e.type.fireEvery[1] - e.type.fireEvery[0])) * 0.9
+            e.cool =
+              (e.type.fireEvery[0] + Math.random() * (e.type.fireEvery[1] - e.type.fireEvery[0])) * 0.9
           } else {
             e.burstLeft -= 1
             e.cool = e.typeKey === 'smg' ? 0.16 : 0.18
@@ -1721,7 +1674,6 @@ export default function TacticalShooter({ api }) {
           )
           addTracer(origin, hitEnd, true)
 
-          // Accuracy model: distance, movement, and slide all matter.
           const slidePenalty = G.slideTimer > 0 ? 0.18 : G.crouchHeld ? 0.06 : 0
           const movePenalty = Math.min(0.22, playerSpeed * 0.02)
           const chance = clamp(
@@ -1734,14 +1686,6 @@ export default function TacticalShooter({ api }) {
       }
     }
 
-    function resolveHorizontalForEnemy(e, dx, dz) {
-      const ex = e.group.position.x
-      const ez = e.group.position.z
-      if (!blockedXZ(ex + dx, ez, 0.46)) e.group.position.x += dx
-      if (!blockedXZ(e.group.position.x, ez + dz, 0.46)) e.group.position.z += dz
-      e.group.position.y = groundHeight(e.group.position.x, e.group.position.z)
-    }
-
     // -----------------------------------------------------------------
     // Frame render
     // -----------------------------------------------------------------
@@ -1752,7 +1696,6 @@ export default function TacticalShooter({ api }) {
 
       if (G.state === 'playing') update(dt)
       else {
-        // Keep title scene lively even while paused
         G.t += dt
         flash.intensity = Math.max(0, flash.intensity - dt * 32)
       }
@@ -1778,7 +1721,6 @@ export default function TacticalShooter({ api }) {
         )
       }
 
-      // Camera transform
       camera.position.x = G.px
       camera.position.z = G.pz
       camera.rotation.y = G.yaw
@@ -1786,7 +1728,6 @@ export default function TacticalShooter({ api }) {
         G.pitch + G.recoil * (1 - G.aimFactor * 0.45) + G.hitFlinch * 0.06
       camera.rotation.z = G.rollTilt
 
-      // Screen shake (additive, applied only to renderer's camera world matrix)
       if (G.shake > 0) {
         const s = G.shake
         camera.position.x += (Math.random() - 0.5) * s
@@ -1794,12 +1735,10 @@ export default function TacticalShooter({ api }) {
         camera.rotation.z += (Math.random() - 0.5) * s * 0.25
       }
 
-      // Rotate the ambient rim slowly for atmosphere
       rotatingRim.position.x = Math.sin(G.t * 0.3) * 12
       rotatingRim.position.z = Math.cos(G.t * 0.3) * 12
       rotatingRim.intensity = 2.0 + Math.sin(G.t * 0.7) * 0.4
 
-      // Weapon viewmodel transform (hip ↔ ADS)
       const w = currentWeapon()
       const v = viewmodels[G.weaponIdx]
       const ads = G.aimFactor
@@ -1816,10 +1755,8 @@ export default function TacticalShooter({ api }) {
       v.position.z = hipZ + (adsZ - hipZ) * ads
       v.rotation.x = G.recoil * 0.65
       v.rotation.y = (1 - ads) * 0.05
-      // Hide viewmodel entirely when fully scoped
       v.visible = !(w.scope && scoped > 0.85)
 
-      // HUD push
       if (G.state === 'playing') {
         G.hudT += dt
         if (G.hudT > 0.06) {
@@ -1860,7 +1797,10 @@ export default function TacticalShooter({ api }) {
     function resetGame() {
       G.enemies.forEach((e) => {
         scene.remove(e.group)
-        if (e.laser) { scene.remove(e.laser); e.laser.geometry.dispose() }
+        if (e.laser) {
+          scene.remove(e.laser)
+          e.laser.geometry.dispose()
+        }
       })
       Object.assign(G, {
         t: 0,
@@ -1884,15 +1824,14 @@ export default function TacticalShooter({ api }) {
         jumpBuffer: 0,
         crouchHeld: false,
         aimHeld: false,
-        holdBreath: false,
         slideTimer: 0,
         slideCooldown: 0,
         slideVx: 0,
         slideVz: 0,
         rollTilt: 0,
         weaponIdx: 0,
-        loaded: WEAPONS.map((w) => w.mag),
-        reserve: WEAPONS.map((w) => w.mag * 6),
+        loaded: WEAPONS.map((wp) => wp.mag),
+        reserve: WEAPONS.map((wp) => wp.mag * 6),
         reloadStart: 0,
         reloadEnd: 0,
         reloadWeapon: -1,
@@ -1939,7 +1878,7 @@ export default function TacticalShooter({ api }) {
         if (Array.isArray(m)) m.forEach((x) => x.dispose())
         else m?.dispose?.()
       })
-      viewmodels.forEach((v) => { if (v.parent) v.parent.remove(v) })
+      viewmodels.forEach((vm) => { if (vm.parent) vm.parent.remove(vm) })
       renderer.dispose()
       canvas.remove()
       actx?.close?.()
@@ -1949,15 +1888,19 @@ export default function TacticalShooter({ api }) {
 
   const lifetime = saved.current
 
+  // Refs that hand engine-poked DOM nodes back to the effect above.
+  const attachDmg = (el) => { hudRef.current.dmgLayer = el }
+  const attachFeed = (el) => { hudRef.current.killFeed = el }
+  const attachHit = (el) => {
+    hudRef.current.hitmarker = el
+    hitEl.current = el
+  }
+
   return (
     <div className="fps">
       <div className="fps-view" ref={mountRef} />
-      {/* Damage numbers layer */}
-      <div className="fps-dmg-layer" ref={(el) => { hudLayer.current.dmgLayer = el }} aria-hidden="true" />
-      {/* Kill feed */}
-      <div className="fps-kill-feed" ref={(el) => { hudLayer.current.killFeed = el }} aria-hidden="true" />
-      {/* Assign refs to match engine expectations */}
-      <HudRefBridge layerRef={hudLayer} hitEl={hitEl} />
+      <div className="fps-dmg-layer" ref={attachDmg} aria-hidden="true" />
+      <div className="fps-kill-feed" ref={attachFeed} aria-hidden="true" />
       {phase === 'playing' && (
         <div className="fps-hud" aria-hidden="true">
           {hud.scoped && (
@@ -2002,7 +1945,7 @@ export default function TacticalShooter({ api }) {
               <button
                 key={w.id}
                 type="button"
-                className={`fps-slot ${i === weaponIndexFromName(hud.weaponName) ? 'active' : ''}`}
+                className={`fps-slot ${w.name === hud.weaponName ? 'active' : ''}`}
                 onClick={() => ctl.current.swap(i)}
                 title={`${i + 1}: ${w.name}`}
               >
@@ -2014,7 +1957,7 @@ export default function TacticalShooter({ api }) {
         </div>
       )}
       <div ref={hurtEl} className="fps-hurt" />
-      <div ref={hitEl} className="fps-hit" />
+      <div ref={attachHit} className="fps-hit" />
       {phase !== 'playing' && (
         <div className="overlay fps-menu">
           {phase === 'over' && result ? (
@@ -2059,22 +2002,4 @@ export default function TacticalShooter({ api }) {
       )}
     </div>
   )
-}
-
-// Helper: map HUD weapon name back to index for highlighting the active slot.
-function weaponIndexFromName(name) {
-  const i = WEAPONS.findIndex((w) => w.name === name)
-  return i >= 0 ? i : 0
-}
-
-// Bridges engine-side refs (dmgLayer, killFeed) into the React-managed DOM
-// without forcing the engine effect to depend on JSX refs.
-function HudRefBridge({ layerRef, hitEl }) {
-  useEffect(() => {
-    // These refs are also used inside the engine effect. We re-publish
-    // React-managed DOM nodes under the same names the engine expects.
-    layerRef.current.dmgLayer = layerRef.current.dmgLayer || null
-    layerRef.current.killFeed = layerRef.current.killFeed || null
-  }, [layerRef, hitEl])
-  return null
 }
