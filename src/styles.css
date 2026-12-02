@@ -3,7 +3,7 @@
   --surface: #0e131b;
   --surface-2: #131a24;
   --line: #1c2533;
-  --neon: #00d4ff;       /* primary accent (name kept so every component picks it up) */
+  --neon: #00d4ff;
   --blue: #2563eb;
   --red: #ff4d6d;
   --green: #2dd4bf;
@@ -41,7 +41,7 @@ kbd { font: 600 0.8em var(--display); background: var(--surface-2); border: 1px 
 :focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* Layout: sidebar + main column */
+/* Layout */
 .app { display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 100vh; }
 .app-main { min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
 .page { width: 100%; max-width: 1240px; margin: 0 auto; padding: 1.25rem 1.5rem 3rem; flex: 1; outline: none; }
@@ -169,7 +169,7 @@ div.chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0 1.25r
 .banner.err { background: #2b0c14; color: #ffb3c0; border-color: #5e1827; }
 .banner.info { background: #0f2a12; color: #b6ffa6; }
 
-/* Details page */
+/* Details */
 .details { display: flex; flex-direction: column; gap: 1rem; }
 .details-head { display: flex; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
 .details-head h1 { margin: 0.4rem 0 0.4rem; }
@@ -185,7 +185,7 @@ div.chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0 1.25r
 .btn.danger { background: transparent; border-color: var(--red); color: var(--red); }
 .btn.danger:hover { background: rgba(239, 68, 68, 0.12); }
 
-/* Minecraft version chooser */
+/* MC versions */
 .versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.6rem; }
 .ver { display: flex; flex-direction: column; gap: 0.2rem; text-align: left; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 0.65rem 0.8rem; cursor: pointer; font: inherit; }
 .ver:hover { border-color: var(--grey); }
@@ -224,7 +224,7 @@ div.chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0 1.25r
 .reflex-pad.wait, .reflex-pad.early { background: #3a1010; border-color: var(--red); }
 .reflex-pad.go { background: #0b3a12; border-color: var(--green); }
 
-/* 3D shooter */
+/* FPS base */
 .fps { width: 100%; max-width: 960px; }
 .fps-view { width: 100%; aspect-ratio: 16 / 9; max-height: 72vh; background: #000; border-radius: 4px; overflow: hidden; }
 .fps-view canvas { width: 100%; height: 100%; display: block; }
@@ -315,7 +315,7 @@ div.chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0 1.25r
   .lib-bar .search { flex-basis: 100%; }
 }
 
-/* Leaderboard polish */
+/* Leaderboard */
 .tabs-refresh { margin-left: auto; align-self: center; }
 .table td.rank { width: 3.5rem; font-family: var(--display); color: var(--muted); }
 .table td.rank.top { font-weight: 700; }
@@ -323,7 +323,7 @@ div.chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0 1.25r
 .table td.rank.r2 { color: var(--silver); }
 .table td.rank.r3 { color: #d9a066; }
 
-/* Friends: lookup, invites */
+/* Friends extras */
 .lookup-card { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--neon); border-radius: 4px; padding: 0.6rem 0.75rem; }
 .lookup-card > div { display: flex; flex-direction: column; min-width: 0; }
 .chat-head { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -340,7 +340,7 @@ div.chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0 1.25r
 .toast p { margin: 0 0 0.35rem; }
 .toast .row { margin-top: 0.5rem; }
 
-/* Settings, feedback */
+/* Settings */
 .form-narrow { max-width: 640px; }
 .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
 .setting-row:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -353,13 +353,11 @@ div.chips { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0 1.25r
 .switch input:checked + .switch-track::after { transform: translateX(20px); background: var(--neon); }
 .switch input:focus-visible + .switch-track { outline: 2px solid var(--neon); outline-offset: 2px; }
 
-/* Glow effects off (Settings) */
 html[data-glow='off'] .cover:hover, html[data-glow='off'] .cover:focus-within,
 html[data-glow='off'] .cover:hover .cover-launch, html[data-glow='off'] .cover:focus-within .cover-launch,
 html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover,
 html[data-glow='off'] .status-chip.on i, html[data-glow='off'] .toast { box-shadow: none; }
 
-/* Mobile: sidebar becomes a bottom tab bar */
 @media (max-width: 760px) {
   .app { grid-template-columns: minmax(0, 1fr); }
   .sidebar, .sidebar[data-open='true'] {
@@ -385,8 +383,6 @@ html[data-glow='off'] .status-chip.on i, html[data-glow='off'] .toast { box-shad
 /* =====================================================================
    AstraLaunch v2
    ===================================================================== */
-
-/* Space layer: one canvas for the whole app, mounted once in App */
 .space { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .space-stars { width: 100%; height: 100%; display: block; }
 .app { position: relative; z-index: 1; }
@@ -415,7 +411,7 @@ html[data-glow='off'] .status-chip.on i, html[data-glow='off'] .toast { box-shad
   box-shadow: 0 0 0 1px rgba(0, 212, 255, 0.85), 0 0 16px rgba(0, 212, 255, 0.22);
 }
 
-/* Layout */
+/* Layout tweaks */
 .app { gap: 0; }
 .page { padding-top: 1.5rem; }
 .topbar { border-bottom-color: transparent; }
@@ -460,7 +456,7 @@ input:not([type='range']):not([type='checkbox']), textarea, select { border-radi
 .banner.info { background: rgba(0, 212, 255, 0.07); color: #9fe9ff; border-color: rgba(0, 212, 255, 0.2); }
 .hp span { background: linear-gradient(90deg, var(--red), var(--neon)); }
 
-/* Library: floating cards */
+/* Library cards */
 .library { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.25rem; }
 html[data-cards='s'] .library { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 html[data-cards='l'] .library { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
@@ -515,7 +511,7 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
 .ver.on { border-color: var(--neon); box-shadow: inset 3px 0 0 var(--neon); }
 .ver-tag { color: var(--neon); }
 
-/* Progress bars (transform only, so they stay smooth) */
+/* Progress bars */
 .bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
 .bar.big { height: 10px; }
 .bar span { display: block; height: 100%; width: 100%; transform-origin: left; background: linear-gradient(90deg, #00d4ff, #2563eb); border-radius: inherit; transition: transform 0.5s ease; }
@@ -535,7 +531,6 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
 .ach-body small { color: var(--grey); font-size: 0.78rem; }
 .ach.on .ach-body small { color: var(--neon); }
 
-/* Achievement toast */
 .ach-toast-wrap { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 70; width: min(360px, calc(100vw - 2.5rem)); pointer-events: none; }
 .ach-toast {
   pointer-events: auto; position: relative; display: flex; align-items: center; gap: 0.85rem; padding: 0.8rem 0.9rem 0.8rem 1rem;
@@ -568,7 +563,7 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
 .tag.redesigned { color: var(--neon); border-color: rgba(0, 212, 255, 0.45); background: rgba(0, 212, 255, 0.08); }
 .tag.improved { color: #93b4ff; border-color: rgba(96, 135, 255, 0.45); background: rgba(37, 99, 235, 0.12); }
 
-/* Loader: a small ship flying across a faint trail */
+/* Loader */
 .loader { display: inline-flex; align-items: center; gap: 0.8rem; color: var(--muted); font-size: 0.9rem; }
 .loader.block { display: flex; justify-content: center; padding: 2.5rem 1rem; }
 .loader-lane { position: relative; width: 120px; height: 30px; overflow: hidden; flex: none; }
@@ -593,7 +588,7 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
 .lost-title { margin: 0; font-size: clamp(1.6rem, 4vw, 2.4rem); }
 .lost-text { max-width: 44ch; color: var(--muted); margin: 0.3rem 0 1rem; }
 
-/* Sign in: space backdrop */
+/* Sign in */
 .modal-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; overflow-y: auto; background: radial-gradient(90% 70% at 50% 20%, rgba(11, 42, 82, 0.55), rgba(5, 7, 10, 0.9) 70%); backdrop-filter: blur(6px); }
 .auth-orbit { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .auth-orbit i { position: absolute; left: 50%; top: 50%; border-radius: 50%; border: 1px solid rgba(0, 212, 255, 0.13); transform: translate(-50%, -50%); animation: spin 90s linear infinite; }
@@ -611,7 +606,6 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
 .modal .btn.primary:hover { background: linear-gradient(135deg, #5fe6ff, #3b82f6); }
 .modal .hint.bad { color: var(--red); }
 
-/* Toasts (invites) */
 .toast { border-radius: 14px; background: rgba(14, 19, 27, 0.94); }
 
 @media (max-width: 760px) {
@@ -627,9 +621,7 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   .cover-meta { min-height: 6.8rem; }
 }
 
-/* =====================================================================
-   v2 polish (unchanged)
-   ===================================================================== */
+/* v2 polish */
 .sidebar[data-open='true'] { width: 264px; }
 .lib-bar .search { width: auto; }
 .cover-meta { min-height: 6.4rem; }
@@ -639,157 +631,7 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
 @media (max-width: 760px) { .acct .btn { padding: 0.4rem 0.75rem; font-size: 0.85rem; } .acct { gap: 0.35rem; } }
 
 /* =====================================================================
-   Fullscreen stage — ONE authoritative block for all games
-   ===================================================================== */
-
-/* Treat .is-fullscreen as an alias of :fullscreen in every selector below,
-   so older WebKit / browsers that don't expose :fullscreen still get the
-   exact same layout. */
-.stage:fullscreen,
-.stage:-webkit-full-screen,
-.stage.is-fullscreen {
-  position: fixed;
-  inset: 0;
-  width: 100vw !important;
-  width: 100dvw !important;
-  height: 100vh !important;
-  height: 100dvh !important;
-  max-width: none !important;
-  max-height: none !important;
-  margin: 0 !important;
-  padding: 12px !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: #060911 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  overflow: hidden !important;
-  z-index: 9999;
-  /* Safe-area aware on phones; 0 on desktop. */
-  padding-top: calc(12px + env(safe-area-inset-top)) !important;
-  padding-right: calc(12px + env(safe-area-inset-right)) !important;
-  padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
-  padding-left: calc(12px + env(safe-area-inset-left)) !important;
-}
-
-/* Direct children may never exceed the stage. */
-.stage:fullscreen > *,
-.stage:-webkit-full-screen > *,
-.stage.is-fullscreen > * {
-  max-width: 100% !important;
-  max-height: 100% !important;
-  min-height: 0 !important;
-  flex-shrink: 0;
-}
-
-/* ---- 2D canvas games (Snake, Reflex, generic wrappers) ---- */
-/* The game root becomes a sized box using min(vh, vw) so the game stays
-   square (or whatever aspect the game's own rule dictates) and centered. */
-.stage:fullscreen .snake,
-.stage:-webkit-full-screen .snake,
-.stage.is-fullscreen .snake,
-.stage:fullscreen .reflex,
-.stage:-webkit-full-screen .reflex,
-.stage.is-fullscreen .reflex {
-  width: min(96vw, 96vh) !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: flex-start !important;
-  flex: 0 1 auto !important;
-}
-
-.stage:fullscreen .stats-row,
-.stage:-webkit-full-screen .stats-row,
-.stage.is-fullscreen .stats-row {
-  flex: 0 0 auto;
-  margin-bottom: 8px;
-}
-
-/* The canvas wrapper takes the remaining space; the canvas is contained. */
-.stage:fullscreen .canvas-wrap,
-.stage:-webkit-full-screen .canvas-wrap,
-.stage.is-fullscreen .canvas-wrap {
-  position: relative !important;
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  width: 100% !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-.stage:fullscreen .canvas-wrap > canvas,
-.stage:-webkit-full-screen .canvas-wrap > canvas,
-.stage.is-fullscreen .canvas-wrap > canvas,
-.stage:fullscreen .snake canvas,
-.stage:-webkit-full-screen .snake canvas,
-.stage.is-fullscreen .snake canvas,
-.stage:fullscreen > div > canvas,
-.stage:-webkit-full-screen > div > canvas,
-.stage.is-fullscreen > div > canvas {
-  display: block !important;
-  width: auto !important;
-  height: auto !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  object-fit: contain !important;
-  aspect-ratio: 1 / 1;
-}
-
-/* ---- 3D shooter (Three.js) ---- */
-.stage:fullscreen .fps,
-.stage:-webkit-full-screen .fps,
-.stage.is-fullscreen .fps {
-  /* Fill the stage box (which is already viewport-sized and padded). */
-  width: 100% !important;
-  height: 100% !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-}
-
-.stage:fullscreen .fps-view,
-.stage:-webkit-full-screen .fps-view,
-.stage.is-fullscreen .fps-view {
-  width: 100% !important;
-  height: 100% !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  aspect-ratio: auto !important;
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-}
-
-.stage:fullscreen .fps-view canvas,
-.stage:-webkit-full-screen .fps-view canvas,
-.stage.is-fullscreen .fps-view canvas {
-  width: 100% !important;
-  height: 100% !important;
-  display: block !important;
-}
-
-/* Embedded iframes scale the same way as the FPS view. */
-.stage:fullscreen > div > iframe,
-.stage:-webkit-full-screen > div > iframe,
-.stage.is-fullscreen > div > iframe {
-  width: 100% !important;
-  height: 100% !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  border: 0 !important;
-  flex: 1 1 auto !important;
-}
-
-/* =====================================================================
-   Astra Strike — HUD additions (weapon hotbar, scope, hitmarker, feed)
+   Astra Strike — HUD additions
    ===================================================================== */
 
 .fps-dmg-layer {
@@ -900,7 +742,7 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   pointer-events: none;
 }
 
-/* Reload bar under crosshair */
+/* Reload bar */
 .fps-reload {
   position: absolute;
   left: 50%;
@@ -935,7 +777,7 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   color: var(--neon);
 }
 
-/* Ammo HUD tweaks */
+/* Ammo HUD */
 .fps-hud .ammo {
   display: flex;
   flex-direction: column;
@@ -1001,4 +843,142 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   .fps-hotbar { bottom: 0.4rem; gap: 0.25rem; }
   .fps-slot { padding: 0.2rem 0.5rem; font-size: 0.65rem; }
   .fps-reload-bar { width: 90px; }
+}
+
+/* =====================================================================
+   Fullscreen stage — ONE authoritative block for all games
+   ===================================================================== */
+
+.stage:fullscreen,
+.stage:-webkit-full-screen,
+.stage.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw !important;
+  width: 100dvw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 12px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #060911 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  z-index: 9999;
+  padding-top: calc(12px + env(safe-area-inset-top)) !important;
+  padding-right: calc(12px + env(safe-area-inset-right)) !important;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  padding-left: calc(12px + env(safe-area-inset-left)) !important;
+}
+
+.stage:fullscreen > *,
+.stage:-webkit-full-screen > *,
+.stage.is-fullscreen > * {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  flex-shrink: 0;
+}
+
+.stage:fullscreen .snake,
+.stage:-webkit-full-screen .snake,
+.stage.is-fullscreen .snake,
+.stage:fullscreen .reflex,
+.stage:-webkit-full-screen .reflex,
+.stage.is-fullscreen .reflex {
+  width: min(96vw, 96vh) !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  flex: 0 1 auto !important;
+}
+
+.stage:fullscreen .stats-row,
+.stage:-webkit-full-screen .stats-row,
+.stage.is-fullscreen .stats-row {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+}
+
+.stage:fullscreen .canvas-wrap,
+.stage:-webkit-full-screen .canvas-wrap,
+.stage.is-fullscreen .canvas-wrap {
+  position: relative !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.stage:fullscreen .canvas-wrap > canvas,
+.stage:-webkit-full-screen .canvas-wrap > canvas,
+.stage.is-fullscreen .canvas-wrap > canvas,
+.stage:fullscreen .snake canvas,
+.stage:-webkit-full-screen .snake canvas,
+.stage.is-fullscreen .snake canvas,
+.stage:fullscreen > div > canvas,
+.stage:-webkit-full-screen > div > canvas,
+.stage.is-fullscreen > div > canvas {
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  aspect-ratio: 1 / 1;
+}
+
+.stage:fullscreen .fps,
+.stage:-webkit-full-screen .fps,
+.stage.is-fullscreen .fps {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+.stage:fullscreen .fps-view,
+.stage:-webkit-full-screen .fps-view,
+.stage.is-fullscreen .fps-view {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: auto !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+.stage:fullscreen .fps-view canvas,
+.stage:-webkit-full-screen .fps-view canvas,
+.stage.is-fullscreen .fps-view canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+
+.stage:fullscreen > div > iframe,
+.stage:-webkit-full-screen > div > iframe,
+.stage.is-fullscreen > div > iframe {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  border: 0 !important;
+  flex: 1 1 auto !important;
 }
