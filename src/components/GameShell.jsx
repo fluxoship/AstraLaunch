@@ -3,9 +3,16 @@ import { getGame } from '../games'
 import { useApp } from '../context/AppContext'
 import { usePlaytime } from '../hooks/usePlaytime'
 import { fmtDuration } from '../lib/format'
+import { navigate } from '../lib/router'
 import ErrorBoundary from './ErrorBoundary'
 import Loader from './Loader'
 import { useAchievements } from '../context/AchievementsContext'
+
+function go(e, to) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+  e.preventDefault()
+  navigate(to)
+}
 
 export default function GameShell({ id, room = null }) {
   const game = getGame(id)
@@ -39,7 +46,7 @@ export default function GameShell({ id, room = null }) {
       <div className="panel empty">
         <h2>That game does not exist</h2>
         <p>The link may be old. Pick something from the hub.</p>
-        <a className="btn primary" href="/">Back to the hub</a>
+        <a className="btn primary" href="/hub" onClick={(e) => go(e, '/hub')}>Back to the hub</a>
       </div>
     )
   }
@@ -50,8 +57,8 @@ export default function GameShell({ id, room = null }) {
   return (
     <section className="shell">
       <div className="shell-bar">
-        <a className="btn ghost small" href="/">Hub</a>
-        <a className="btn ghost small" href={`/game/${id}`}>Details</a>
+        <a className="btn ghost small" href="/hub" onClick={(e) => go(e, '/hub')}>Hub</a>
+        <a className="btn ghost small" href={`/game/${id}`} onClick={(e) => go(e, `/game/${id}`)}>Details</a>
         <h1>{game.title}</h1>
         {room && <span className="badge pvp">Room {room.code} ({room.mode === 'coop' ? 'Co-op' : 'Duel'})</span>}
         <div className="shell-stats">
@@ -59,7 +66,7 @@ export default function GameShell({ id, room = null }) {
           <span>All time <b>{fmtDuration(progress.playtime[id] || 0)}</b></span>
           {game.scored && <span>Best <b>{progress.best[id] || 0}</b></span>}
         </div>
-        <button className="btn small" onClick={fullscreen}>Fullscreen</button>
+        <button type="button" className="btn small" onClick={fullscreen}>Fullscreen</button>
       </div>
 
       <div className="stage" ref={stage}>
@@ -76,7 +83,7 @@ export default function GameShell({ id, room = null }) {
           : (
             <>
               Progress is saved on this device.{' '}
-              <button className="link" onClick={() => openAuth('signup')}>Create an account</button> to keep it everywhere and join the leaderboards.
+              <button type="button" className="link" onClick={() => openAuth('signup')}>Create an account</button> to keep it everywhere and join the leaderboards.
             </>
           )}
       </p>
