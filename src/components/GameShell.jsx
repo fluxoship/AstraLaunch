@@ -14,6 +14,61 @@ function go(e, to) {
   navigate(to)
 }
 
+// Browsers disagree on which fullscreen property exists. Normalize once.
+function getFullscreenElement() {
+  if (typeof document === 'undefined') return null
+  return (
+    document.fullscreenElement ||
+    document.webkitFullscreenElement ||
+    document.mozFullScreenElement ||
+    document.msFullscreenElement ||
+    null
+  )
+}
+
+function requestFullscreen(el) {
+  const fn =
+    el.requestFullscreen ||
+    el.webkitRequestFullscreen ||
+    el.webkitRequestFullScreen ||
+    el.mozRequestFullScreen ||
+    el.msRequestFullscreen
+  if (!fn) return Promise.reject(new Error('Fullscreen API not supported'))
+  return Promise.resolve(fn.call(el))
+}
+
+function exitFullscreen() {
+  const fn =
+    document.exitFullscreen ||
+    document.webkitExitFullscreen ||
+    document.webkitCancelFullScreen ||
+    document.mozCancelFullScreen ||
+    document.msExitFullscreen
+  if (!fn) return Promise.resolve()
+  return Promise.resolve(fn.call(document))
+}
+
+// Tell canvas games to re-measure after a layout change. rAF + a microtask
+// covers browsers that fire fullscreenchange before the element has resized.
+function broadcastResize() {
+  const fire = () => {
+    try {
+      window.dispatchEvent(new Event('resize'))
+      window.dispatchEvent(new CustomEvent('astralaunch:resize'))
+    } catch {
+      /* no-op */
+    }
+  }
+  requestAnimationFrame(() => {
+    fire()
+    // second pass: some engines only settle one frame later (Safari)
+    requestAnimationFrame(fire)
+  })
+  // Fallback for engines that don't settle at all.
+  setTimeout(fire, 60)
+  setTimeout(fire, 220)
+}
+
 export default function GameShell({ id, room = null }) {
   const game = getGame(id)
   const { progress, addPlaytime, saveGame, getSave, getBest, submitScore, cloud, openAuth } = useApp()
@@ -26,16 +81,38 @@ export default function GameShell({ id, room = null }) {
     if (game) markPlayed(game.id)
   }, [game, markPlayed])
 
+  // Keep local state in sync with the real fullscreen element, whether the
+  // change came from our button, an Esc keypress, or an inner element (game
+  // canvas) requesting fullscreen. Also re-broadcast resize so canvas games
+  // re-measure their renderers after the box has actually resized.
   useEffect(() => {
     const onFsChange = () => {
-      const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null
-      setIsFullscreen(Boolean(fsEl && stage.current && (fsEl === stage.current || stage.current.contains(fsEl))))
+      const fsEl = getFullscreenElement()
+      const stageEl = stage.current
+      const ownedByStage = Boolean(
+        fsEl && stageEl && (fsEl === stageEl || stageEl.contains(fsEl)),
+      )
+      setIsFullscreen(ownedByStage)
+      // Always re-measure: entering, leaving, or even an inner element's
+      // fullscreen changes the effective viewport of the game.
+      broadcastResize()
     }
+
     document.addEventListener('fullscreenchange', onFsChange)
     document.addEventListener('webkitfullscreenchange', onFsChange)
+    document.addEventListener('mozfullscreenchange', onFsChange)
+    document.addEventListener('MSFullscreenChange', onFsChange)
+    window.addEventListener('orientationchange', onFsChange)
+
+    // Initial sync in case the page loaded while already fullscreen.
+    onFsChange()
+
     return () => {
       document.removeEventListener('fullscreenchange', onFsChange)
       document.removeEventListener('webkitfullscreenchange', onFsChange)
+      document.removeEventListener('mozfullscreenchange', onFsChange)
+      document.removeEventListener('MSFullscreenChange', onFsChange)
+      window.removeEventListener('orientationchange', onFsChange)
     }
   }, [])
 
@@ -72,24 +149,19 @@ export default function GameShell({ id, room = null }) {
     if (!el) return
 
     try {
-      const currentFs = document.fullscreenElement || document.webkitFullscreenElement
+      const currentFs = getFullscreenElement()
       if (currentFs) {
-        if (document.exitFullscreen) {
-          await document.exitFullscreen()
-        } else if (document.webkitExitFullscreen) {
-          document.webkitExitFullscreen()
-        }
+        // If something *inside* the stage is fullscreen, exit it. Otherwise
+        // exit the stage. Either way we end up out of fullscreen.
+        await exitFullscreen()
         return
       }
-
-      if (el.requestFullscreen) {
-        await el.requestFullscreen()
-      } else if (el.webkitRequestFullscreen) {
-        el.webkitRequestFullscreen()
-      } else {
-        console.warn('Fullscreen API is not supported on this element/browser.')
-      }
+      // Optimistically mark the class so the CSS fallback applies immediately,
+      // even on engines that don't support the :fullscreen pseudo-class.
+      setIsFullscreen(true)
+      await requestFullscreen(el)
     } catch (err) {
+      setIsFullscreen(false)
       console.warn('Fullscreen request failed:', err)
     }
   }
@@ -104,7 +176,7 @@ export default function GameShell({ id, room = null }) {
         <div className="shell-stats">
           <span>This session <b>{fmtDuration(session)}</b></span>
           <span>All time <b>{fmtDuration(progress.playtime[id] || 0)}</b></span>
-          {game.scored && <span>Best <b>{progress.best[id] || 0}</b></span>}
+          {game.scored && <span>Best <b>{(progress.best && progress.best[id]) || 0}</b></span>}
         </div>
         <button type="button" className="btn small" onClick={toggleFullscreen}>
           {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
