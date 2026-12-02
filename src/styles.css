@@ -787,3 +787,218 @@ html[data-glow='off'] .btn.launch, html[data-glow='off'] .btn.launch:hover { box
   border: 0 !important;
   flex: 1 1 auto !important;
 }
+
+/* =====================================================================
+   Astra Strike — HUD additions (weapon hotbar, scope, hitmarker, feed)
+   ===================================================================== */
+
+.fps-dmg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+.dmg-num {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 700 0.9rem var(--display);
+  color: #e6f1fa;
+  text-shadow: 0 0 6px #000, 0 0 2px #000;
+  animation: dmg-rise 0.7s ease-out forwards;
+  pointer-events: none;
+}
+.dmg-num.head { color: var(--red); font-size: 1.1rem; }
+@keyframes dmg-rise {
+  0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.8); }
+  20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(0.9); }
+}
+
+.fps-kill-feed {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 4;
+}
+.kill-feed-item {
+  background: rgba(10, 12, 15, 0.72);
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  color: var(--silver);
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+  font: 500 0.78rem var(--body);
+  animation: feed-in 0.2s ease-out;
+}
+@keyframes feed-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+
+.fps-hit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  pointer-events: none;
+  opacity: 0;
+  border: 2px solid #fff;
+  transform: rotate(45deg);
+  transition: opacity 0.05s linear;
+  z-index: 5;
+}
+.fps-hit[data-head='1'] { border-color: var(--red); }
+.fps-hit[data-kill='1'] { border-color: #ffd166; box-shadow: 0 0 12px #ffd166; }
+
+/* Sniper scope overlay */
+.fps-scope {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 50%, transparent 34%, rgba(0, 0, 0, 0.92) 42%, #000 60%);
+}
+.fps-scope-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(78vh, 78vw);
+  height: min(78vh, 78vw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(0, 212, 255, 0.18);
+  box-shadow: inset 0 0 60px rgba(0, 212, 255, 0.12);
+}
+.fps-scope-cross { position: absolute; top: 50%; left: 50%; width: 0; height: 0; }
+.fps-scope-cross i {
+  position: absolute;
+  background: #7dd3fc;
+  box-shadow: 0 0 3px #000;
+}
+.fps-scope-cross i:nth-child(1) { width: 1px; height: 26px; left: -0.5px; top: -38px; }
+.fps-scope-cross i:nth-child(2) { width: 1px; height: 26px; left: -0.5px; top: 12px; }
+.fps-scope-cross i:nth-child(3) { width: 26px; height: 1px; left: -38px; top: -0.5px; }
+.fps-scope-cross i:nth-child(4) { width: 26px; height: 1px; left: 12px; top: -0.5px; }
+
+/* Weapon swap banner */
+.fps-swap-banner {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 1.1rem var(--display);
+  color: var(--neon);
+  padding: 0.25rem 0.9rem;
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(10, 12, 15, 0.6);
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
+  pointer-events: none;
+}
+
+/* Reload bar under crosshair */
+.fps-reload {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  pointer-events: none;
+  z-index: 4;
+}
+.fps-reload-bar {
+  width: 120px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.fps-reload-bar span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #00d4ff, #2563eb);
+  transition: transform 0.05s linear;
+}
+.fps-reload small {
+  font: 600 0.68rem var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--neon);
+}
+
+/* Ammo HUD tweaks */
+.fps-hud .ammo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+  font-size: 1.35rem;
+}
+.fps-hud .ammo small {
+  font: 600 0.66rem var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--silver);
+  text-shadow: 0 0 4px #000;
+  opacity: 0.85;
+}
+.fps-hud .ammo.low {
+  color: var(--red);
+  text-shadow: 0 0 10px rgba(255, 77, 109, 0.6), 0 0 6px #000;
+  animation: low-ammo 0.9s ease-in-out infinite alternate;
+}
+@keyframes low-ammo { from { opacity: 0.75; } to { opacity: 1; } }
+
+/* Weapon hotbar */
+.fps-hotbar {
+  position: absolute;
+  left: 50%;
+  bottom: 0.6rem;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.4rem;
+  pointer-events: auto;
+  z-index: 4;
+}
+.fps-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.25rem 0.65rem;
+  background: rgba(10, 12, 15, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--silver);
+  font: 600 0.72rem var(--display);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.fps-slot small {
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+.fps-slot:hover { border-color: var(--neon); }
+.fps-slot.active {
+  border-color: var(--neon);
+  background: rgba(0, 212, 255, 0.14);
+  color: var(--neon);
+  box-shadow: 0 0 18px -6px rgba(0, 212, 255, 0.6);
+}
+.fps-slot.active small { color: var(--neon); }
+
+@media (max-width: 760px) {
+  .fps-hotbar { bottom: 0.4rem; gap: 0.25rem; }
+  .fps-slot { padding: 0.2rem 0.5rem; font-size: 0.65rem; }
+  .fps-reload-bar { width: 90px; }
+}
